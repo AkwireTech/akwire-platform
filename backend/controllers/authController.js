@@ -82,6 +82,8 @@ export const registerUser = async (req, res) => {
             password
         });
 
+        await initializeLabProgress(user._id);
+
         const token =
             generateToken(user._id);
 
@@ -157,6 +159,8 @@ export const loginUser = async (req, res, next) => {
             });
 
         }
+
+        await initializeLabProgress(user._id);
 
         const token =
             generateToken(user._id);

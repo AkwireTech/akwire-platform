@@ -1,5 +1,6 @@
-import express from "express";
-import { registerUser, loginUser } from "../controllers/authController.js";
+import User from "../models/User.js";
+import jwt from "jsonwebtoken";
+import { initializeLabProgress } from "../utils/initializeLabProgress.js";
 
 const router = express.Router();
 
