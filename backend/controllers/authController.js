@@ -160,7 +160,11 @@ export const loginUser = async (req, res, next) => {
 
         }
 
+        console.log("LAB PROGRESS INIT: Starting for user", user._id);
+
         await initializeLabProgress(user._id);
+
+        console.log("LAB PROGRESS INIT: Completed for user", user._id);
 
         const token =
             generateToken(user._id);
