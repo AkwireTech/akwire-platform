@@ -47,6 +47,18 @@ const labProgressSchema = new mongoose.Schema(
       min: 0
     },
 
+    hintsUsed: {
+    type: Number,
+    default: 0,
+    min: 0
+    },
+
+    wrongAnswers: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+
     startedAt: {
       type: Date,
       default: null

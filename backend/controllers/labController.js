@@ -1,19 +1,47 @@
 import Lab from "../models/Lab.js";
+import LabProgress from "../models/LabProgress.js";
 
 // =============================
 // GET ALL LABS (for dashboard)
 // =============================
 
+
 export const getLabs = async (req, res) => {
   try {
+    const userId = req.user._id;
+
     const labs = await Lab.find()
       .sort({ order: 1 })
       .select("-tasks.answer")
       .lean();
 
-    res.json(labs);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+    const progressRecords = await LabProgress.find({ userId })
+      .select("labId status completedTasks score attempts")
+      .lean();
+
+    const progressMap = new Map(
+      progressRecords.map(record => [record.labId, record])
+    );
+
+    const studentLabs = labs.map(lab => {
+      const progress = progressMap.get(lab.labId);
+
+      return {
+        ...lab,
+        status: progress?.status || "locked",
+        completedTasks: progress?.completedTasks || 0,
+        score: progress?.score || 0,
+        attempts: progress?.attempts || 0
+      };
+    });
+
+    res.json(studentLabs);
+
+  } catch (error) {
+    console.error("Get labs failed:", error);
+    res.status(500).json({
+      message: "Unable to load labs."
+    });
   }
 };
 
@@ -22,28 +50,54 @@ export const getLabs = async (req, res) => {
 // GET SINGLE LAB (FOR TERMINAL ENGINE)
 // =============================
 
+
 export const getLabById = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const userId = req.user._id;
 
     const lab = await Lab.findOne({ labId: id }).lean();
 
     if (!lab) {
-      return res.status(404).json({ message: "Lab not found" });
+      return res.status(404).json({
+        message: "Lab not found."
+      });
     }
 
-    // Never send correct answers to the student browser.
+    const progress = await LabProgress.findOne({
+      userId,
+      labId: id
+    }).select("status completedTasks score attempts").lean();
+
+    const allowedStatuses = [
+      "unlocked",
+      "in-progress",
+      "completed"
+    ];
+
+    if (!progress || !allowedStatuses.includes(progress.status)) {
+      return res.status(403).json({
+        message: "This lab is locked."
+      });
+    }
+
     const safeLab = {
       ...lab,
+      status: progress.status,
+      completedTasks: progress.completedTasks,
+      score: progress.score,
+      attempts: progress.attempts,
       tasks: (lab.tasks || []).map(({ answer, ...task }) => task)
     };
 
     res.json(safeLab);
 
   } catch (error) {
+    console.error("Get lab failed:", error);
     next(error);
   }
 };
+
 
 
 // =============================
@@ -71,7 +125,7 @@ export const createLab = async (req, res, next) => {
       scoring,
       mentor,
       completion
-             
+
     } = req.body;
 
     const lab = await Lab.create({

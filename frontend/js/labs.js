@@ -224,8 +224,8 @@ async function fetchLabFromBackend(labID) {
 
     const data = await res.json();
 
-    console.log("LAB DATA:", JSON.stringify(data, null, 2));
-    console.log("Loaded Lab:", data.labId);
+console.log("LAB DATA:", JSON.stringify(data, null, 2));
+console.log("Loaded Lab:", data.labId);
 console.log("Loaded Title:", data.title);
 console.log("Loaded Tasks:", data.tasks);
 console.log("Task Questions:", data.tasks?.map(task => task.question));
@@ -270,6 +270,7 @@ console.log("Available Filesystems:", Object.keys(fileSystems));
 // LOAD LAB MENU
 // ==============================
 
+
 async function loadLabMenu() {
 
     const user = JSON.parse(localStorage.getItem("user"));
@@ -279,92 +280,61 @@ async function loadLabMenu() {
         return;
     }
 
-    const res = await fetch(
-        "https://akwire-api.onrender.com/api/labs",
-        {
-            credentials: "include"
+    try {
+        const res = await fetch(
+            "https://akwire-api.onrender.com/api/labs",
+            {
+                credentials: "include"
+            }
+        );
+
+        if (!res.ok) {
+            console.error("Failed to load labs:", res.status);
+            return;
         }
-    );
 
-    const labs = await res.json();
+        const labs = await res.json();
 
-    const dropdown = document.getElementById("lab-select");
+        const dropdown = document.getElementById("lab-select");
 
-    if (!dropdown) return;
+        if (!dropdown) return;
 
-    dropdown.innerHTML = "";
+        dropdown.innerHTML = "";
 
-    labs.forEach(lab => {
+        labs.forEach(lab => {
 
-    const option = document.createElement("option");
+            const option = document.createElement("option");
 
-    option.value = lab.labId;
+            option.value = lab.labId;
 
-    if (!lab.isUnlocked) {
-        option.textContent = `🔒 ${lab.title}`;
-        option.disabled = true;
-    } else {
-        option.textContent = `🟢 ${lab.title}`;
+            switch (lab.status) {
+
+                case "completed":
+                    option.textContent = `✅ ${lab.title} (Completed)`;
+                    break;
+
+                case "in-progress":
+                    option.textContent = `🟡 ${lab.title} (In Progress)`;
+                    break;
+
+                case "unlocked":
+                    option.textContent = `🟢 ${lab.title} (Available)`;
+                    break;
+
+                default:
+                    option.textContent = `🔒 ${lab.title} (Locked)`;
+                    option.disabled = true;
+            }
+
+            dropdown.appendChild(option);
+        });
+
+        return labs;
+
+    } catch (error) {
+        console.error("Unable to load lab menu:", error);
     }
-
-    dropdown.appendChild(option);
-    });
-
-    return labs;
 }
-
-
-function renderAnalysisQuestion(task, showAnswerForm = false) {
-    const briefingBody = document.getElementById("briefing-body");
-
-    if (!briefingBody || !task) return;
-
-    const panel = document.createElement("div");
-    panel.className = "analysis-question";
-    panel.style.cssText = `
-        background: rgba(250,204,21,.1);
-        border: 1px solid #facc15;
-        padding: 12px;
-        margin-top: 10px;
-    `;
-
-    const heading = document.createElement("strong");
-    heading.textContent = "ANALYSIS QUESTION";
-    heading.style.color = "#facc15";
-    panel.appendChild(heading);
-
-    const question = document.createElement("p");
-    question.textContent = task.question || "No question provided.";
-    panel.appendChild(question);
-
-    if (showAnswerForm) {
-        const input = document.createElement("input");
-        input.id = "analysis-ans";
-        input.type = "text";
-        input.autocomplete = "off";
-        input.style.cssText = `
-            background: #000;
-            color: #fff;
-            border: 1px solid #555;
-            padding: 6px;
-            width: 100%;
-            box-sizing: border-box;
-        `;
-
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = "Submit";
-        button.addEventListener("click", () => window.checkAns(task.id));
-
-        const feedback = document.createElement("div");
-        feedback.id = "ans-feedback";
-
-        panel.append(input, button, feedback);
-    }
-
-    briefingBody.appendChild(panel);
-}
-
 
 
 // ==============================
@@ -798,35 +768,58 @@ document.addEventListener('DOMContentLoaded', async () => {
     // HINT SYSTEM FIXED
     // ==========================
     if (hBtn) {
-        hBtn.addEventListener('click', () => {
+    hBtn.addEventListener('click', async () => {
 
-            const lab = masterLabs[currentLabID];
+        const lab = masterLabs[currentLabID];
 
-            if (!lab) return;
+        if (!lab) return;
 
-            if (!lab.hints || lab.hints.length === 0) {
-                hText.innerHTML = "<span style='color:#facc15;'>No hints available</span>";
-                hText.style.display = "block";
-                return;
+        if (!lab.hints || lab.hints.length === 0) {
+            hText.textContent = "No hints available";
+            hText.style.display = "block";
+            hText.style.color = "#facc15";
+            return;
+        }
+
+        if (hintIndex >= lab.hints.length) {
+            hintIndex = 0;
+        }
+
+        const hintCode = document.createElement("code");
+
+        hintCode.style.background = "#1e293b";
+        hintCode.style.padding = "4px";
+        hintCode.style.color = "#38bdf8";
+        hintCode.textContent = lab.hints[hintIndex];
+
+        hText.replaceChildren(hintCode);
+        hText.style.display = "block";
+
+        hintIndex++;
+        score -= 10;
+
+        try {
+            const response = await fetch(
+                `https://akwire-api.onrender.com/api/labs/${encodeURIComponent(currentLabID)}/hint-used`,
+                {
+                    method: "POST",
+                    credentials: "include"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                console.error("Hint tracking failed:", result.message);
+            } else {
+                console.log("Hint usage recorded:", result.hintsUsed);
             }
 
-            if (hintIndex >= lab.hints.length) {
-                hintIndex = 0;
-
-            }
-
-            hText.innerHTML = `
-                <code style="background:#1e293b; padding:4px; color:#38bdf8;">
-                    ${lab.hints[hintIndex]}
-                </code>
-            `;
-
-            hText.style.display = 'block';
-
-            hintIndex++;
-            score -= 10;
-        });
-    }
+        } catch (error) {
+            console.error("Unable to record hint usage:", error);
+        }
+    });
+}
 
 
     // ==========================
