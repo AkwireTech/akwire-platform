@@ -337,6 +337,68 @@ async function loadLabMenu() {
 }
 
 
+function renderAnalysisQuestion(task, showNext = false) {
+
+    const lab = masterLabs[currentLabID];
+    const briefingBody = document.getElementById("briefing-body");
+
+    if (!lab || !briefingBody || !task) return;
+
+    const currentIndex = lab.tasks.findIndex(
+        item => item.id === task.id
+    );
+
+    const questionIndex = showNext
+        ? currentIndex + 1
+        : currentIndex;
+
+    const nextTask = lab.tasks[questionIndex];
+
+    if (!nextTask) {
+        const message = document.createElement("p");
+        message.textContent = "All mission questions completed.";
+        message.style.color = "#22c55e";
+        briefingBody.appendChild(message);
+        return;
+    }
+
+    const questionContainer = document.createElement("div");
+    questionContainer.className = "analysis-question";
+
+    const questionHeading = document.createElement("h4");
+    questionHeading.textContent = `TASK ${questionIndex + 1}`;
+    questionContainer.appendChild(questionHeading);
+
+    const questionText = document.createElement("p");
+    questionText.textContent = nextTask.question || "No question provided.";
+    questionContainer.appendChild(questionText);
+
+    const answerInput = document.createElement("input");
+    answerInput.type = "text";
+    answerInput.id = "analysis-ans";
+    answerInput.placeholder = "Enter your answer...";
+    answerInput.autocomplete = "off";
+
+    questionContainer.appendChild(answerInput);
+
+    const submitButton = document.createElement("button");
+    submitButton.type = "button";
+    submitButton.textContent = "SUBMIT ANSWER";
+    submitButton.addEventListener("click", () => {
+        window.checkAns(nextTask.id);
+    });
+
+    questionContainer.appendChild(submitButton);
+
+    const feedback = document.createElement("p");
+    feedback.id = "ans-feedback";
+    questionContainer.appendChild(feedback);
+
+    briefingBody.appendChild(questionContainer);
+}
+
+
+
 // ==============================
 // LOAD LAB INTO UI
 // ==============================
@@ -520,34 +582,48 @@ window.checkAns = async function(taskId) {
             throw new Error(result.message || "Answer validation failed.");
         }
 
+
         if (result.correct) {
+
             answerInput.dataset.answered = "correct";
+
             feedback.textContent = "✓ Correct. Analysis confirmed.";
             feedback.style.color = "#22c55e";
 
             const lab = masterLabs[currentLabID];
 
-            if (lab && completedTasks === lab.tasks.length) {
-                finalizeLab();
-            }
-        } else {
-            if (answerInput.dataset.penaltyApplied !== "true") {
-                score = Math.max(0, score - 5);
-                answerInput.dataset.penaltyApplied = "true";
-            }
+            if (lab) {
+                const task = lab.tasks.find(
+                    item => item.id === taskId
+                );
 
-            feedback.textContent =
-                result.message || "Incorrect. Review the evidence and try again.";
-            feedback.style.color = "#ef4444";
-            answerInput.disabled = false;
+                if (task) {
+                    markComplete(task);
+                }
+
+                if (completedTasks === lab.tasks.length) {
+                    finalizeLab();
+                }
+            }
         }
-    } catch (error) {
-        console.error("Answer validation failed:", error);
-        feedback.textContent = "Unable to validate your answer. Please try again.";
-        feedback.style.color = "#ef4444";
-        answerInput.disabled = false;
-    }
-};
+        else {
+                    if (answerInput.dataset.penaltyApplied !== "true") {
+                        score = Math.max(0, score - 5);
+                        answerInput.dataset.penaltyApplied = "true";
+                    }
+
+                    feedback.textContent =
+                        result.message || "Incorrect. Review the evidence and try again.";
+                    feedback.style.color = "#ef4444";
+                    answerInput.disabled = false;
+                }
+            } catch (error) {
+                console.error("Answer validation failed:", error);
+                feedback.textContent = "Unable to validate your answer. Please try again.";
+                feedback.style.color = "#ef4444";
+                answerInput.disabled = false;
+            }
+    };
 
 
 // ==============================
