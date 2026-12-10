@@ -485,52 +485,67 @@ function loadLab(labID) {
 // TASK COMPLETION
 // ==============================
 
+
 function markComplete(task) {
 
     console.log("markComplete:", task.id);
 
     const lab = masterLabs[currentLabID];
 
-    const taskIndex = lab.tasks.findIndex(t => t.id === task.id);
+    if (!lab) return;
 
-    const item = document.getElementById(`objective-${taskIndex}`);
+    const taskIndex = lab.tasks.findIndex(
+        t => t.id === task.id
+    );
 
-    if (!item || item.dataset.completed === "true") {
+    if (taskIndex === -1) {
+        console.error("Task not found:", task.id);
         return;
     }
 
-    item.dataset.completed = "true";
+    // Update the objective display if it exists.
+    const item = document.getElementById(`objective-${taskIndex}`);
 
-    const check = item.querySelector(".objective-check");
+    if (item && item.dataset.completed !== "true") {
 
-    if (check) {
-        check.textContent = "☑";
-        check.style.color = "#22c55e";
+        item.dataset.completed = "true";
+
+        const check = item.querySelector(".objective-check");
+
+        if (check) {
+            check.textContent = "☑";
+            check.style.color = "#22c55e";
+        }
+
+        item.style.color = "#22c55e";
+
+        completedTasks++;
     }
-
-    item.style.color = "#22c55e";
-
-    completedTasks++;
 
     updateMissionProgress();
 
-    if (task.nextObjective) {
-        document.getElementById("objective-text").textContent =
-            task.nextObjective;
+    const objectiveText = document.getElementById("objective-text");
+
+    if (objectiveText && task.nextObjective) {
+        objectiveText.textContent = task.nextObjective;
     }
 
+    // Display the next question.
     const briefingBody = document.getElementById("briefing-body");
 
     if (briefingBody) {
+
         briefingBody.innerHTML = "";
 
         const briefing = document.createElement("p");
         briefing.textContent = lab.briefing || "";
+
         briefingBody.appendChild(briefing);
 
         renderAnalysisQuestion(task, true);
     }
-   
+
+    console.log("Next question index:", taskIndex + 1);
 }
 
 
