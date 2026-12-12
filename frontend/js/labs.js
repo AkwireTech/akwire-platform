@@ -982,7 +982,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         );
 
                         if (matched) {
-                            markComplete(task);
+                            markTerminalObjectiveComplete(task);
                         }
                     });
                 }
