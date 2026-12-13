@@ -914,6 +914,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // TERMINAL ENGINE
     // ==========================
 
+    
     if (tInput) {
         tInput.addEventListener("keydown", (e) => {
             if (e.key !== "Enter") return;
@@ -925,7 +926,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const inputLine = tInput.parentElement;
             const lab = masterLabs[currentLabID];
-            const clean = cmd.toLowerCase();
+
+            const normalizeCommand = (value) =>
+                typeof value === "string"
+                    ? value.trim().toLowerCase().replace(/\s+/g, " ")
+                    : "";
+
+            const clean = normalizeCommand(cmd);
 
             // Display the entered command safely.
             const commandLine = document.createElement("div");
@@ -936,13 +943,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             prompt.textContent = "# ";
 
             commandLine.appendChild(prompt);
-            commandLine.appendChild(
-                document.createTextNode(cmd)
-            );
+            commandLine.appendChild(document.createTextNode(cmd));
 
             tBody.insertBefore(commandLine, inputLine);
 
-            // Clear previous terminal output but preserve the input.
+            // Clear terminal output.
             if (clean === "clear") {
                 Array.from(tBody.children).forEach((element) => {
                     if (
@@ -958,48 +963,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
-            // Preserve existing scenario-based lab behavior.
+            // Run the existing scenario or virtual terminal command.
             if (lab && lab.scenarios && lab.scenarios[clean]) {
                 const response = document.createElement("div");
                 response.className = "log-entry";
                 response.textContent = lab.scenarios[clean];
 
                 tBody.insertBefore(response, inputLine);
-
-                // Preserve existing objective completion checks.
-                if (Array.isArray(lab.tasks)) {
-                    lab.tasks.forEach((task) => {
-                        const commands = Array.isArray(task.cmd)
-                            ? task.cmd
-                            : [task.cmd];
-
-                        const matched = commands.some((command) =>
-                            typeof command === "string" &&
-                            clean === command.toLowerCase()
-                        );
-
-                        if (matched) {
-
-                            markTerminalObjectiveComplete(task);
-
-                            const briefingBody = document.getElementById("briefing-body");
-
-                            if (briefingBody) {
-
-                                briefingBody.innerHTML = "";
-
-                                const briefing = document.createElement("p");
-                                briefing.textContent = lab.briefing || "";
-
-                                briefingBody.appendChild(briefing);
-
-                                renderAnalysisQuestion(task, false);
-                            }
-                        }
-                    });
-                }
             } else {
-                // Run supported virtual terminal commands.
                 const output = terminalEngine
                     ? terminalEngine.execute(cmd)
                     : "Terminal engine is not initialized.";
@@ -1013,10 +984,43 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
+            // Check task commands AFTER either command execution path.
+            if (lab && Array.isArray(lab.tasks)) {
+                const matchedTask = lab.tasks.find((task) => {
+                    const commands = Array.isArray(task.cmd)
+                        ? task.cmd
+                        : [task.cmd];
+
+                    return commands.some(
+                        (command) =>
+                            normalizeCommand(command) === clean
+                    );
+                });
+
+                if (matchedTask) {
+                    markTerminalObjectiveComplete(matchedTask);
+
+                    const briefingBody =
+                        document.getElementById("briefing-body");
+
+                    if (briefingBody) {
+                        briefingBody.innerHTML = "";
+
+                        const briefing = document.createElement("p");
+                        briefing.textContent = lab.briefing || "";
+
+                        briefingBody.appendChild(briefing);
+
+                        renderAnalysisQuestion(matchedTask, false);
+                    }
+                }
+            }
+
             tInput.value = "";
             tBody.scrollTop = tBody.scrollHeight;
         });
     }
+
 
 
 });
