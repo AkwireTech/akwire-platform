@@ -60,13 +60,13 @@ router.post("/:labId/hint-used", protect, async (req, res) => {
    SECURE LAB ANSWER VALIDATION
 ============================ */
 
+
 router.post("/:labId/validate-answer", protect, async (req, res) => {
   try {
     const { labId } = req.params;
     const { taskId, answer } = req.body;
     const userId = req.user._id;
 
-    // Validate submitted data.
     if (
       typeof taskId !== "string" ||
       !taskId.trim() ||
@@ -80,7 +80,6 @@ router.post("/:labId/validate-answer", protect, async (req, res) => {
       });
     }
 
-    // Confirm the lab exists.
     const lab = await Lab.findOne({ labId })
       .select("tasks")
       .lean();
@@ -91,25 +90,6 @@ router.post("/:labId/validate-answer", protect, async (req, res) => {
       });
     }
 
-    // Confirm student access.
-    const progress = await LabProgress.findOne({
-      userId,
-      labId
-    });
-
-    const allowedStatuses = [
-      "unlocked",
-      "in-progress",
-      "completed"
-    ];
-
-    if (!progress || !allowedStatuses.includes(progress.status)) {
-      return res.status(403).json({
-        message: "This lab is locked."
-      });
-    }
-
-    // Find the requested task.
     const task = (lab.tasks || []).find(
       item => item.id === taskId
     );
@@ -124,74 +104,80 @@ router.post("/:labId/validate-answer", protect, async (req, res) => {
       });
     }
 
-    // Normalize answers before comparison.
+    const progress = await LabProgress.findOne({
+      userId,
+      labId
+    });
+
+    if (
+      !progress ||
+      !["unlocked", "in-progress"].includes(progress.status)
+    ) {
+      return res.status(403).json({
+        message: "This lab is locked or unavailable."
+      });
+    }
+
+    // Prevent submitting the same task more than once.
+    if ((progress.attemptedTaskIds || []).includes(taskId)) {
+      return res.status(409).json({
+        message: "This question has already been answered."
+      });
+    }
+
     const normalize = value =>
       String(value).trim().toLowerCase().replace(/\s+/g, " ");
 
     const correct =
       normalize(answer) === normalize(task.answer);
 
-    // Record incorrect answers on the server.
-    if (!correct) {
-
-      if (progress.status !== "completed") {
-        await LabProgress.updateOne(
-          {
-            userId,
-            labId,
-            status: { $in: ["unlocked", "in-progress"] }
-          },
-          {
-            $inc: { wrongAnswers: 1 }
-          }
-        );
+    const update = {
+      $addToSet: {
+        attemptedTaskIds: taskId
+      },
+      $set: {
+        status: "in-progress",
+        startedAt: progress.startedAt || new Date()
       }
+    };
 
-      return res.json({
-        correct: false,
-        message: "Incorrect. Review the evidence and try again."
+    if (correct) {
+      update.$addToSet.completedTaskIds = taskId;
+      update.$inc = { completedTasks: 1 };
+    } else {
+      update.$inc = { wrongAnswers: 1 };
+    }
+
+    // Atomically record the answer only once.
+    const updatedProgress = await LabProgress.findOneAndUpdate(
+      {
+        userId,
+        labId,
+        status: { $in: ["unlocked", "in-progress"] },
+        attemptedTaskIds: { $ne: taskId }
+      },
+      update,
+      { new: true }
+    ).select(
+      "completedTasks completedTaskIds attemptedTaskIds wrongAnswers"
+    );
+
+    if (!updatedProgress) {
+      return res.status(409).json({
+        message: "This question has already been submitted or the lab is unavailable."
       });
     }
 
-    // Record a correct task only once.
-    if (progress.status !== "completed") {
-      await LabProgress.updateOne(
-        {
-          userId,
-          labId,
-          status: { $in: ["unlocked", "in-progress"] },
-          completedTaskIds: { $ne: taskId }
-        },
-        {
-          $addToSet: { completedTaskIds: taskId },
-          $inc: { completedTasks: 1 },
-          $set: { status: "in-progress" }
-        }
-      );
-
-      // Set the start time once.
-      await LabProgress.updateOne(
-        {
-          userId,
-          labId,
-          startedAt: null
-        },
-        {
-          $set: { startedAt: new Date() }
-        }
-      );
-    }
-
-    // Retrieve the latest progress values.
-    const updatedProgress = await LabProgress.findOne({
-      userId,
-      labId
-    }).select("completedTasks");
-
     return res.json({
-      correct: true,
+      success: true,
+      correct,
       completedTasks: updatedProgress.completedTasks,
-      message: "Correct. Analysis confirmed."
+      attemptedTasks: updatedProgress.attemptedTaskIds.length,
+      totalTasks: (lab.tasks || []).length,
+      wrongAnswers: updatedProgress.wrongAnswers,
+      message: correct
+        ? "Correct. Analysis confirmed."
+        : "Incorrect. Moving to the next question."
     });
 
   } catch (error) {
@@ -204,16 +190,15 @@ router.post("/:labId/validate-answer", protect, async (req, res) => {
 });
 
 
-
 /* ============================
    🔥 SAVE LAB RESULT (NEW)
 ============================ */
+
 router.post("/complete", protect, async (req, res) => {
   try {
     const { labId } = req.body;
     const userId = req.user._id;
 
-    // Validate lab ID.
     if (
       typeof labId !== "string" ||
       !labId.trim() ||
@@ -224,7 +209,6 @@ router.post("/complete", protect, async (req, res) => {
       });
     }
 
-    // Find the lab.
     const lab = await Lab.findOne({ labId }).lean();
 
     if (!lab) {
@@ -233,7 +217,6 @@ router.post("/complete", protect, async (req, res) => {
       });
     }
 
-    // Find this student's progress.
     const progress = await LabProgress.findOne({
       userId,
       labId
@@ -245,12 +228,12 @@ router.post("/complete", protect, async (req, res) => {
       });
     }
 
-    // Prevent completing a lab more than once.
     if (progress.status === "completed") {
       return res.json({
         success: true,
         message: "This lab has already been completed.",
-        score: progress.score
+        score: progress.score,
+        passed: true
       });
     }
 
@@ -260,7 +243,6 @@ router.post("/complete", protect, async (req, res) => {
       });
     }
 
-    // Determine the required tasks from the database.
     const requiredTaskIds = (lab.tasks || [])
       .map(task => task.id)
       .filter(id => typeof id === "string" && id.trim());
@@ -271,27 +253,29 @@ router.post("/complete", protect, async (req, res) => {
       });
     }
 
-    // Verify that every required task was completed.
-    const completedIds = new Set(progress.completedTaskIds || []);
-
-    const allTasksCompleted = requiredTaskIds.every(
-      taskId => completedIds.has(taskId)
+    // Every question must have been attempted.
+    const attemptedIds = new Set(
+      progress.attemptedTaskIds || []
     );
 
-    if (!allTasksCompleted) {
+    const allTasksAttempted = requiredTaskIds.every(
+      taskId => attemptedIds.has(taskId)
+    );
+
+    if (!allTasksAttempted) {
       return res.status(400).json({
-        message: "Complete all lab tasks before submitting.",
-        completedTasks: requiredTaskIds.filter(
-          taskId => completedIds.has(taskId)
+        message: "Answer all lab questions before submitting.",
+        attemptedTasks: requiredTaskIds.filter(
+          taskId => attemptedIds.has(taskId)
         ).length,
         totalTasks: requiredTaskIds.length
       });
     }
 
-    // Calculate the score using server-side records.
     const hintsUsed = progress.hintsUsed || 0;
     const wrongAnswers = progress.wrongAnswers || 0;
 
+    // Calculate score on the server.
     const finalScore = Math.max(
       0,
       100 - (hintsUsed * 10) - (wrongAnswers * 5)
@@ -299,8 +283,10 @@ router.post("/complete", protect, async (req, res) => {
 
     const passed = finalScore >= 60;
 
-    // Mark this student's lab as completed.
-    // Record the attempt and determine whether the lab is passed.
+    const correctTaskCount = (
+      progress.completedTaskIds || []
+    ).filter(id => requiredTaskIds.includes(id)).length;
+
     const updatedProgress = await LabProgress.findOneAndUpdate(
       {
         _id: progress._id,
@@ -309,13 +295,16 @@ router.post("/complete", protect, async (req, res) => {
       {
         $set: {
           status: passed ? "completed" : "unlocked",
-          completedTasks: passed ? requiredTaskIds.length : 0,
-          completedTaskIds: passed ? progress.completedTaskIds : [],
+          completedTasks: passed ? correctTaskCount : 0,
+          completedTaskIds: passed
+            ? progress.completedTaskIds
+            : [],
+          attemptedTaskIds: passed
+            ? progress.attemptedTaskIds
+            : [],
           score: finalScore,
-
           hintsUsed: passed ? hintsUsed : 0,
           wrongAnswers: passed ? wrongAnswers : 0,
-
           startedAt: passed ? progress.startedAt : null,
           completedAt: passed ? new Date() : null
         },
@@ -323,9 +312,7 @@ router.post("/complete", protect, async (req, res) => {
           attempts: 1
         }
       },
-      {
-        new: true
-      }
+      { new: true }
     );
 
     if (!updatedProgress) {
@@ -339,11 +326,11 @@ router.post("/complete", protect, async (req, res) => {
       userId: String(userId),
       labId,
       score: finalScore,
-      completedTasks: requiredTaskIds.length,
+      completedTasks: correctTaskCount,
       totalTasks: requiredTaskIds.length
     });
 
-    // Unlock the next lab for this student only.
+    // Unlock the next lab only after passing.
     let nextLabUnlocked = false;
 
     if (passed) {
@@ -365,11 +352,13 @@ router.post("/complete", protect, async (req, res) => {
           });
 
           nextLabUnlocked = true;
+
         } else if (nextProgress.status === "locked") {
           nextProgress.status = "unlocked";
           await nextProgress.save();
 
           nextLabUnlocked = true;
+
         } else {
           nextLabUnlocked = true;
         }
@@ -383,7 +372,8 @@ router.post("/complete", protect, async (req, res) => {
         : "Lab completed, but the passing score was not reached.",
       score: finalScore,
       passed,
-      completedTasks: requiredTaskIds.length,
+      correctTasks: correctTaskCount,
+      attemptedTasks: requiredTaskIds.length,
       totalTasks: requiredTaskIds.length,
       nextLabUnlocked
     });
@@ -396,6 +386,7 @@ router.post("/complete", protect, async (req, res) => {
     });
   }
 });
+
 
 /* ============================
    EXISTING ROUTES (UNCHANGED)

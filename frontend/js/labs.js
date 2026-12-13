@@ -16,6 +16,7 @@ let masterLabs = {};
 let currentLabID = '';
 let score = 100;
 let completedTasks = 0;
+let attemptedTasks = new Set();
 let hintIndex = 0;
 
 
@@ -171,11 +172,11 @@ function renderObjectives() {
 }
 
 function updateMissionProgress() {
+    const totalTasks = masterLabs[currentLabID]?.tasks?.length || 0;
 
-    const percent =
-        masterLabs[currentLabID]
-            ? (completedTasks / masterLabs[currentLabID].tasks.length) * 100
-            : 0;
+    const percent = totalTasks > 0
+        ? (attemptedTasks.size / totalTasks) * 100
+        : 0;
 
     const bar = document.getElementById("mission-progress");
     const text = document.getElementById("progress-percent");
@@ -337,68 +338,6 @@ async function loadLabMenu() {
 }
 
 
-function renderAnalysisQuestion(task, showNext = false) {
-
-    const lab = masterLabs[currentLabID];
-    const briefingBody = document.getElementById("briefing-body");
-
-    if (!lab || !briefingBody || !task) return;
-
-    const currentIndex = lab.tasks.findIndex(
-        item => item.id === task.id
-    );
-
-    const questionIndex = showNext
-        ? currentIndex + 1
-        : currentIndex;
-
-    const nextTask = lab.tasks[questionIndex];
-
-    if (!nextTask) {
-        const message = document.createElement("p");
-        message.textContent = "All mission questions completed.";
-        message.style.color = "#22c55e";
-        briefingBody.appendChild(message);
-        return;
-    }
-
-    const questionContainer = document.createElement("div");
-    questionContainer.className = "analysis-question";
-
-    const questionHeading = document.createElement("h4");
-    questionHeading.textContent = `TASK ${questionIndex + 1}`;
-    questionContainer.appendChild(questionHeading);
-
-    const questionText = document.createElement("p");
-    questionText.textContent = nextTask.question || "No question provided.";
-    questionContainer.appendChild(questionText);
-
-    const answerInput = document.createElement("input");
-    answerInput.type = "text";
-    answerInput.id = "analysis-ans";
-    answerInput.placeholder = "Enter your answer...";
-    answerInput.autocomplete = "off";
-
-    questionContainer.appendChild(answerInput);
-
-    const submitButton = document.createElement("button");
-    submitButton.type = "button";
-    submitButton.textContent = "SUBMIT ANSWER";
-    submitButton.addEventListener("click", () => {
-        window.checkAns(nextTask.id);
-    });
-
-    questionContainer.appendChild(submitButton);
-
-    const feedback = document.createElement("p");
-    feedback.id = "ans-feedback";
-    questionContainer.appendChild(feedback);
-
-    briefingBody.appendChild(questionContainer);
-}
-
-
-
 // ==============================
 // LOAD LAB INTO UI
 // ==============================
@@ -418,6 +357,7 @@ function loadLab(labID) {
 
     score = 100;
     completedTasks = 0;
+    attemptedTasks = new Set();
     hintIndex = 0;
 
     document.getElementById('briefing-header').innerText = `OPERATION: ${lab.title.toUpperCase()}`;
@@ -483,76 +423,72 @@ function loadLab(labID) {
 // ==============================
 
 
-function markComplete(task) {
 
-    console.log("markComplete:", task.id);
+function renderAnalysisQuestion(task) {
 
     const lab = masterLabs[currentLabID];
-
-    if (!lab) return;
-
-    const taskIndex = lab.tasks.findIndex(
-        t => t.id === task.id
-    );
-
-    if (taskIndex === -1) {
-        console.error("Task not found:", task.id);
-        return;
-    }
-
-    // Update the objective display if it exists.
-    const item = document.getElementById(`objective-${taskIndex}`);
-
-    if (item && item.dataset.completed !== "true") {
-
-        item.dataset.completed = "true";
-
-        const check = item.querySelector(".objective-check");
-
-        if (check) {
-            check.textContent = "☑";
-            check.style.color = "#22c55e";
-        }
-
-        item.style.color = "#22c55e";
-
-        completedTasks++;
-    }
-
-    updateMissionProgress();
-
-    const objectiveText = document.getElementById("objective-text");
-
-   if (objectiveText) {
-        const nextTask = lab.tasks[taskIndex + 1];
-
-        objectiveText.textContent = nextTask
-            ? nextTask.label
-            : "Mission Complete";
-    }
-
-    // Display the next question.
     const briefingBody = document.getElementById("briefing-body");
 
-    if (briefingBody) {
+    if (!lab || !briefingBody || !task) return;
 
-        briefingBody.innerHTML = "";
+    const questionIndex = lab.tasks.findIndex(
+        item => item.id === task.id
+    );
 
-        const briefing = document.createElement("p");
-        briefing.textContent = lab.briefing || "";
+    if (questionIndex === -1) return;
 
-        briefingBody.appendChild(briefing);
+    // Remove any previously displayed question.
+    const previousQuestion = briefingBody.querySelector(
+        ".analysis-question"
+    );
 
-        renderAnalysisQuestion(task, true);
+    if (previousQuestion) {
+        previousQuestion.remove();
     }
 
-    console.log("Next question index:", taskIndex + 1);
+    const questionContainer = document.createElement("div");
+    questionContainer.className = "analysis-question";
+
+    const questionHeading = document.createElement("h4");
+    questionHeading.textContent = `TASK ${questionIndex + 1}`;
+    questionContainer.appendChild(questionHeading);
+
+    const questionText = document.createElement("p");
+    questionText.textContent =
+        task.question || "No question provided.";
+
+    questionContainer.appendChild(questionText);
+
+    const answerInput = document.createElement("input");
+    answerInput.type = "text";
+    answerInput.id = "analysis-ans";
+    answerInput.placeholder = "Enter your answer...";
+    answerInput.autocomplete = "off";
+
+    questionContainer.appendChild(answerInput);
+
+    const submitButton = document.createElement("button");
+    submitButton.type = "button";
+    submitButton.textContent = "SUBMIT ANSWER";
+
+    submitButton.addEventListener("click", () => {
+        window.checkAns(task.id);
+    });
+
+    questionContainer.appendChild(submitButton);
+
+    const feedback = document.createElement("p");
+    feedback.id = "ans-feedback";
+    questionContainer.appendChild(feedback);
+
+    briefingBody.appendChild(questionContainer);
 }
 
 
 // ==============================
 // ANSWER CHECK
 // ==============================
+
 
 window.checkAns = async function(taskId) {
     const answerInput = document.getElementById("analysis-ans");
@@ -568,9 +504,8 @@ window.checkAns = async function(taskId) {
         return;
     }
 
-    if (answerInput.dataset.answered === "correct") {
-        feedback.textContent = "This question has already been answered correctly.";
-        feedback.style.color = "#22c55e";
+    if (attemptedTasks.has(taskId)) {
+        feedback.textContent = "This question has already been answered.";
         return;
     }
 
@@ -595,51 +530,86 @@ window.checkAns = async function(taskId) {
         const result = await response.json();
 
         if (!response.ok) {
-            throw new Error(result.message || "Answer validation failed.");
+            throw new Error(
+                result.message || "Answer validation failed."
+            );
         }
 
+        // Record the question as attempted.
+        attemptedTasks.add(taskId);
 
         if (result.correct) {
-
-            answerInput.dataset.answered = "correct";
+            completedTasks++;
 
             feedback.textContent = "✓ Correct. Analysis confirmed.";
             feedback.style.color = "#22c55e";
 
-            const lab = masterLabs[currentLabID];
+        } else {
+            score = Math.max(0, score - 5);
 
-            if (lab) {
-                const task = lab.tasks.find(
-                    item => item.id === taskId
-                );
+            feedback.textContent =
+                "✗ Incorrect. Moving to the next question. (-5 points)";
 
-                if (task) {
-                    markComplete(task);
+            feedback.style.color = "#ef4444";
+        }
+
+        const lab = masterLabs[currentLabID];
+
+        if (!lab) return;
+
+        // Mark the current objective as attempted.
+        const taskIndex = lab.tasks.findIndex(
+            task => task.id === taskId
+        );
+
+        if (taskIndex !== -1) {
+            const objective = document.getElementById(
+                `objective-${taskIndex}`
+            );
+
+            if (objective) {
+                const check = objective.querySelector(".objective-check");
+
+                if (check) {
+                    check.textContent = "✓";
                 }
 
-                if (completedTasks === lab.tasks.length) {
-                    finalizeLab();
-                }
+                objective.classList.add("completed");
             }
         }
-        else {
-                    if (answerInput.dataset.penaltyApplied !== "true") {
-                        score = Math.max(0, score - 5);
-                        answerInput.dataset.penaltyApplied = "true";
-                    }
 
-                    feedback.textContent =
-                        result.message || "Incorrect. Review the evidence and try again.";
-                    feedback.style.color = "#ef4444";
-                    answerInput.disabled = false;
-                }
-            } catch (error) {
-                console.error("Answer validation failed:", error);
-                feedback.textContent = "Unable to validate your answer. Please try again.";
-                feedback.style.color = "#ef4444";
-                answerInput.disabled = false;
-            }
-    };
+        // Advance the objective without displaying its question.
+        currentObjectiveIndex = attemptedTasks.size;
+
+        const objectiveText = document.getElementById("objective-text");
+
+        if (objectiveText) {
+            objectiveText.textContent =
+                currentObjectiveIndex < lab.tasks.length
+                    ? lab.tasks[currentObjectiveIndex].label
+                    : "Mission Complete";
+        }
+
+        updateMissionProgress();
+
+        // Finalize only after every question has been attempted.
+        if (attemptedTasks.size === lab.tasks.length) {
+            finalizeLab();
+        }
+
+    } catch (error) {
+        console.error("Answer validation failed:", error);
+
+        feedback.textContent =
+            error.message || "Unable to validate your answer. Please try again.";
+
+        feedback.style.color = "#ef4444";
+
+        // Allow retry only when the server did not accept the submission.
+        answerInput.disabled = false;
+    }
+};
+
 
 
 // ==============================
@@ -1002,7 +972,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
 
 
-                if (matchedTask) {
+                if (matchedTask &&
+                    !attemptedTasks.has(matchedTask.id) &&
+                    lab.tasks.indexOf(matchedTask) === currentObjectiveIndex)
+                    {
                     
                     const briefingBody =
                         document.getElementById("briefing-body");
@@ -1015,7 +988,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                         briefingBody.appendChild(briefing);
 
-                        renderAnalysisQuestion(matchedTask, false);
+                        renderAnalysisQuestion(matchedTask);
                     }
                 }
             }

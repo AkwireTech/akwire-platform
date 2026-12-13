@@ -34,6 +34,11 @@ const labProgressSchema = new mongoose.Schema(
     default: []
     },
 
+    attemptedTaskIds: {
+    type: [String],
+    default: []
+    },
+
     score: {
       type: Number,
       default: 0,
