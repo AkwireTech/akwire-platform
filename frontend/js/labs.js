@@ -523,8 +523,12 @@ function markComplete(task) {
 
     const objectiveText = document.getElementById("objective-text");
 
-    if (objectiveText && task.nextObjective) {
-        objectiveText.textContent = task.nextObjective;
+   if (objectiveText) {
+        const nextTask = lab.tasks[taskIndex + 1];
+
+        objectiveText.textContent = nextTask
+            ? nextTask.label
+            : "Mission Complete";
     }
 
     // Display the next question.
@@ -997,9 +1001,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     );
                 });
 
-                console.log("COMMAND ENTERED:", clean);
-                console.log("MATCHED TASK:", matchedTask);
-                console.log("BRIEFING ELEMENT:", document.getElementById("briefing-body"));
 
                 if (matchedTask) {
                     
