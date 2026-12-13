@@ -997,6 +997,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     );
                 });
 
+                console.log("COMMAND ENTERED:", clean);
+                console.log("MATCHED TASK:", matchedTask);
+                console.log("BRIEFING ELEMENT:", document.getElementById("briefing-body"));
+
                 if (matchedTask) {
                     markTerminalObjectiveComplete(matchedTask);
 
