@@ -1002,8 +1002,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 console.log("BRIEFING ELEMENT:", document.getElementById("briefing-body"));
 
                 if (matchedTask) {
-                    markTerminalObjectiveComplete(matchedTask);
-
+                    
                     const briefingBody =
                         document.getElementById("briefing-body");
 
