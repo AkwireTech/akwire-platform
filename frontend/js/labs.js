@@ -429,11 +429,8 @@ function loadLab(labID) {
         const briefing = document.createElement("p");
         briefing.textContent = lab.briefing || "";
         briefingBody.appendChild(briefing);
-
-        if (lab.tasks.length > 0) {
-            renderAnalysisQuestion(lab.tasks[0], false);
-        }
     }
+
     const objectiveText = document.getElementById("objective-text");
 
         if (objectiveText) {
@@ -982,7 +979,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                         );
 
                         if (matched) {
+
                             markTerminalObjectiveComplete(task);
+
+                            const briefingBody = document.getElementById("briefing-body");
+
+                            if (briefingBody) {
+
+                                briefingBody.innerHTML = "";
+
+                                const briefing = document.createElement("p");
+                                briefing.textContent = lab.briefing || "";
+
+                                briefingBody.appendChild(briefing);
+
+                                renderAnalysisQuestion(task, false);
+                            }
                         }
                     });
                 }
