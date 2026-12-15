@@ -65,9 +65,11 @@ export const getLabById = async (req, res, next) => {
     }
 
     const progress = await LabProgress.findOne({
-      userId,
-      labId: id
-    }).select("status completedTasks score attempts").lean();
+    userId,
+    labId: id
+  }).select(
+    "status completedTasks completedTaskIds attemptedTaskIds score attempts wrongAnswers hintsUsed"
+  ).lean();
 
     const allowedStatuses = [
       "unlocked",
@@ -82,13 +84,17 @@ export const getLabById = async (req, res, next) => {
     }
 
     const safeLab = {
-      ...lab,
-      status: progress.status,
-      completedTasks: progress.completedTasks,
-      score: progress.score,
-      attempts: progress.attempts,
-      tasks: (lab.tasks || []).map(({ answer, ...task }) => task)
-    };
+    ...lab,
+    status: progress.status,
+    completedTasks: progress.completedTasks,
+    completedTaskIds: progress.completedTaskIds || [],
+    attemptedTaskIds: progress.attemptedTaskIds || [],
+    score: progress.score,
+    attempts: progress.attempts,
+    wrongAnswers: progress.wrongAnswers || 0,
+    hintsUsed: progress.hintsUsed || 0,
+    tasks: (lab.tasks || []).map(({ answer, ...task }) => task)
+  };
 
     res.json(safeLab);
 

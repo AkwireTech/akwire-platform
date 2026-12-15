@@ -355,10 +355,28 @@ function loadLab(labID) {
         delete terminalBody.dataset.labFinalized;
     }
 
-    score = 100;
-    completedTasks = 0;
-    attemptedTasks = new Set();
-    hintIndex = 0;
+    // Restore saved progress from the backend.
+    const savedAttempts = Array.isArray(lab.attemptedTaskIds)
+        ? lab.attemptedTaskIds
+        : [];
+
+    const savedCompleted = Array.isArray(lab.completedTaskIds)
+        ? lab.completedTaskIds
+        : [];
+
+    attemptedTasks = new Set(savedAttempts);
+
+    completedTasks = savedCompleted.length;
+
+    const savedHints = Number(lab.hintsUsed) || 0;
+    const savedWrongAnswers = Number(lab.wrongAnswers) || 0;
+
+    score = Math.max(
+        0,
+        100 - (savedHints * 10) - (savedWrongAnswers * 5)
+    );
+
+    hintIndex = savedHints;
 
     document.getElementById('briefing-header').innerText = `OPERATION: ${lab.title.toUpperCase()}`;
     const briefingBody = document.getElementById("briefing-body");
@@ -393,23 +411,43 @@ function loadLab(labID) {
 
         lab.tasks.forEach((task, index) => {
 
-            objectivesContainer.innerHTML += `
-                <div
-                    id="objective-${index}"
-                    class="objective-item">
+            const wasAttempted = attemptedTasks.has(task.id);
 
-                    <span class="objective-check">☐</span>
+        objectivesContainer.innerHTML += `
+            <div
+                id="objective-${index}"
+                class="objective-item ${wasAttempted ? "completed" : ""}">
 
-                    <span>${task.label}</span>
+                <span class="objective-check">
+                    ${wasAttempted ? "✓" : "☐"}
+                </span>
 
-                </div>
-            `;
+                <span>${task.label}</span>
+
+            </div>
+        `;
 
         });
 
     }
     
-    currentObjectiveIndex = 0;
+    // Find the first objective that has not been attempted.
+    currentObjectiveIndex = lab.tasks.findIndex(
+        task => !attemptedTasks.has(task.id)
+    );
+
+    if (currentObjectiveIndex === -1) {
+        currentObjectiveIndex = lab.tasks.length;
+    }
+
+    const objectiveText = document.getElementById("objective-text");
+
+    if (objectiveText) {
+        objectiveText.textContent =
+            currentObjectiveIndex < lab.tasks.length
+                ? lab.tasks[currentObjectiveIndex].label
+                : "Mission Complete";
+    }
 
     missionProgress = 0;
 
