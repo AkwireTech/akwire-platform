@@ -844,15 +844,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     terminalEngine = new TerminalEngine(vfs, tBody);
 
     // Load labs
+    // Load labs
     const labs = await loadLabMenu();
 
     if (labs && labs.length > 0) {
 
-        // Find first unlocked lab
-        const firstUnlocked = labs.find(lab => lab.isUnlocked);
+        // Continue an in-progress lab first.
+        // Otherwise, load the first unlocked lab.
+        const firstAvailable =
+            labs.find(lab => lab.status === "in-progress") ||
+            labs.find(lab => lab.status === "unlocked");
 
-        if (firstUnlocked) {
-            fetchLabFromBackend(firstUnlocked.labId);
+        if (firstAvailable) {
+            if (dropdown) {
+                dropdown.value = firstAvailable.labId;
+            }
+
+            await fetchLabFromBackend(firstAvailable.labId);
+        } else {
+            console.warn("No available labs found.");
         }
 
     }
