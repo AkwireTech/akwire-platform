@@ -440,7 +440,6 @@ function loadLab(labID) {
         currentObjectiveIndex = lab.tasks.length;
     }
 
-    const objectiveText = document.getElementById("objective-text");
 
     if (objectiveText) {
         objectiveText.textContent =
