@@ -1019,9 +1019,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
 
 
-                if (matchedTask &&
-                    !attemptedTasks.has(matchedTask.id) &&
-                    lab.tasks.indexOf(matchedTask) === currentObjectiveIndex)
+                const expectedTask = lab.tasks.find(
+                    task => !attemptedTasks.has(task.id)
+                );
+
+                if (
+                    matchedTask &&
+                    expectedTask &&
+                    matchedTask.id === expectedTask.id
+                )
                     {
                     
                     const briefingBody =
