@@ -389,6 +389,58 @@ function loadLab(labID) {
         briefingBody.appendChild(briefing);
     }
 
+    
+// Show Restart button when loading an already-completed mission.
+    if (briefingBody && lab.status === "completed") {
+        const restartButton = document.createElement("button");
+
+        restartButton.type = "button";
+        restartButton.textContent = "RESTART MISSION";
+        restartButton.style.cssText =
+            "margin-top:15px;padding:10px 18px;cursor:pointer;";
+
+        restartButton.addEventListener("click", async () => {
+            const confirmed = window.confirm(
+                "Restart this mission? Your current progress will be reset."
+            );
+
+            if (!confirmed) return;
+
+            restartButton.disabled = true;
+            restartButton.textContent = "RESTARTING...";
+
+            try {
+                const response = await fetch(
+                    `https://akwire-api.onrender.com/api/labs/${encodeURIComponent(currentLabID)}/restart`,
+                    {
+                        method: "POST",
+                        credentials: "include"
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Unable to restart mission."
+                    );
+                }
+
+                window.location.reload();
+
+            } catch (error) {
+                console.error("Mission restart failed:", error);
+                alert(error.message);
+
+                restartButton.disabled = false;
+                restartButton.textContent = "RESTART MISSION";
+            }
+        });
+
+        briefingBody.appendChild(restartButton);
+    }
+
+
     const objectiveText = document.getElementById("objective-text");
 
         if (objectiveText) {
