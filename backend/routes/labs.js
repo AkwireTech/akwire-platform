@@ -193,9 +193,40 @@ router.post("/:labId/validate-answer", protect, async (req, res) => {
     }
 
     // Prevent submitting the same task more than once.
-    if ((progress.attemptedTaskIds || []).includes(taskId)) {
+    const attemptedIds = progress.attemptedTaskIds || [];
+
+    if (attemptedIds.includes(taskId)) {
       return res.status(409).json({
         message: "This question has already been answered."
+      });
+    }
+
+    // Enforce task sequence on the backend.
+    const taskIndex = (lab.tasks || []).findIndex(
+      item => item.id === taskId
+    );
+
+    const previousTaskIds = (lab.tasks || [])
+      .slice(0, taskIndex)
+      .map(item => item.id);
+
+    if (
+      previousTaskIds.some(
+        id => typeof id !== "string" || !id.trim()
+      )
+    ) {
+      return res.status(500).json({
+        message: "Lab task configuration is invalid."
+      });
+    }
+
+    const expectedTask = (lab.tasks || []).find(
+      item => !attemptedIds.includes(item.id)
+    );
+
+    if (!expectedTask || expectedTask.id !== taskId) {
+      return res.status(409).json({
+        message: "Complete the previous task before submitting this question."
       });
     }
 
@@ -228,7 +259,12 @@ router.post("/:labId/validate-answer", protect, async (req, res) => {
         userId,
         labId,
         status: { $in: ["unlocked", "in-progress"] },
-        attemptedTaskIds: { $ne: taskId }
+        attemptedTaskIds: {
+          $ne: taskId,
+          ...(previousTaskIds.length
+            ? { $all: previousTaskIds }
+            : {})
+        }
       },
       update,
       { new: true }
