@@ -56,6 +56,80 @@ router.post("/:labId/hint-used", protect, async (req, res) => {
 });
 
 
+
+// Restart a lab for the authenticated student
+router.post("/:labId/restart", protect, async (req, res) => {
+  try {
+    const { labId } = req.params;
+    const userId = req.user._id;
+
+    const lab = await Lab.findOne({ labId }).select("labId");
+
+    if (!lab) {
+      return res.status(404).json({
+        message: "Lab not found."
+      });
+    }
+
+    const progress = await LabProgress.findOne({
+      userId,
+      labId
+    });
+
+    if (!progress || progress.status === "locked") {
+      return res.status(403).json({
+        message: "This lab is locked or unavailable."
+      });
+    }
+    
+
+    const restartedProgress = await LabProgress.findOneAndUpdate(
+      {
+        _id: progress._id,
+        status: { $in: ["unlocked", "in-progress", "completed"] }
+      },
+      {
+        $set: {
+          status: "unlocked",
+          completedTasks: 0,
+          completedTaskIds: [],
+          attemptedTaskIds: [],
+          score: 100,
+          hintsUsed: 0,
+          wrongAnswers: 0,
+          startedAt: null,
+          completedAt: null
+        }
+      },
+      { new: true }
+    );
+
+    if (!restartedProgress) {
+      return res.status(409).json({
+        message: "Restart could not be completed. Please try again."
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "Mission restarted successfully.",
+      status: restartedProgress.status,
+      score: restartedProgress.score,
+      completedTasks: restartedProgress.completedTasks,
+      attemptedTaskIds: restartedProgress.attemptedTaskIds
+    });
+
+  } catch (error) {
+    console.error("Lab restart failed:", error);
+
+    return res.status(500).json({
+      message: "Unable to restart mission."
+    });
+  }
+});
+
+
+
 /* ============================
    SECURE LAB ANSWER VALIDATION
 ============================ */

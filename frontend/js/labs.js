@@ -810,12 +810,50 @@ function finalizeLab() {
         container.appendChild(note);
     }
 
+    
     const restartButton = document.createElement("button");
     restartButton.type = "button";
     restartButton.textContent = "RESTART";
-    restartButton.addEventListener("click", () => {
-        window.location.reload();
+
+    restartButton.addEventListener("click", async () => {
+        const confirmed = window.confirm(
+            "Are you sure you want to restart this mission? Your current progress will be reset."
+        );
+
+        if (!confirmed) return;
+
+        restartButton.disabled = true;
+        restartButton.textContent = "RESTARTING...";
+
+        try {
+            const response = await fetch(
+                `https://akwire-api.onrender.com/api/labs/${encodeURIComponent(currentLabID)}/restart`,
+                {
+                    method: "POST",
+                    credentials: "include"
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Unable to restart mission."
+                );
+            }
+
+            window.location.reload();
+
+        } catch (error) {
+            console.error("Mission restart failed:", error);
+
+            alert(error.message);
+
+            restartButton.disabled = false;
+            restartButton.textContent = "RESTART";
+        }
     });
+
 
     container.appendChild(restartButton);
     tBody.appendChild(container);
