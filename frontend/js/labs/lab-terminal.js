@@ -1,7 +1,7 @@
 
 /* ===========================================
-   AKWIRE Lab Engine v2
-   Terminal Engine
+   AKWIRE LAB ENGINE v2
+   Enhanced Virtual Terminal Engine
 =========================================== */
 
 export class TerminalEngine {
@@ -10,6 +10,10 @@ export class TerminalEngine {
         this.terminal = terminal;
         this.history = [];
         this.historyIndex = 0;
+
+        // Simulated file permissions.
+        // These never affect the host operating system.
+        this.permissions = {};
     }
 
     print(text = "") {
@@ -36,6 +40,142 @@ export class TerminalEngine {
         return args;
     }
 
+    getFileType(node) {
+        return typeof node === "string" ? "file" : "directory";
+    }
+
+    getPermissions(path, node) {
+        const normalized = this.vfs.normalizePath(path);
+
+        if (this.permissions[normalized]) {
+            return this.permissions[normalized];
+        }
+
+        return typeof node === "string"
+            ? "-rw-r--r--"
+            : "drwxr-xr-x";
+    }
+
+    getSize(content) {
+        return typeof content === "string"
+            ? new TextEncoder().encode(content).length
+            : 4096;
+    }
+
+    resolveEntries(path = ".") {
+        const normalized = this.vfs.normalizePath(path);
+        const node = this.vfs.getNode(normalized);
+
+        if (node === null) {
+            return {
+                error: `ls: cannot access '${path}': No such file or directory`
+            };
+        }
+
+        if (typeof node === "string") {
+            return {
+                error: `ls: ${path}: Not a directory`
+            };
+        }
+
+        return {
+            path: normalized,
+            node
+        };
+    }
+
+    listDirectory(path = ".", options = {}) {
+        const result = this.resolveEntries(path);
+
+        if (result.error) {
+            return result.error;
+        }
+
+        const entries = Object.keys(result.node);
+
+        if (options.all) {
+            entries.unshift(".", "..");
+        }
+
+        if (!entries.length) {
+            return "Directory is empty.";
+        }
+
+        if (!options.long) {
+            return entries.join("    ");
+        }
+
+        const output = [];
+
+        if (options.all) {
+            output.push("total " + entries.length);
+        }
+
+        for (const name of entries) {
+            let node;
+
+            if (name === ".") {
+                node = result.node;
+            } else if (name === "..") {
+                node = this.vfs.getNode(
+                    this.vfs.normalizePath(result.path + "/..")
+                );
+            } else {
+                node = result.node[name];
+            }
+
+            const permissions = this.getPermissions(
+                result.path + "/" + name,
+                node
+            );
+
+            const type = typeof node === "string" ? "-" : "d";
+
+            const size = this.getSize(node);
+
+            output.push(
+                `${type}${permissions.slice(1)} 1 analyst analyst ${String(size).padStart(6)} Dec 19 12:00 ${name}`
+            );
+        }
+
+        return output.join("\n");
+    }
+
+    readFile(path) {
+        return this.vfs.cat(path);
+    }
+
+    searchFiles(keyword, startPath = "/") {
+        const results = [];
+        const startNode = this.vfs.getNode(startPath);
+
+        if (startNode === null || typeof startNode !== "object") {
+            return [];
+        }
+
+        const search = (node, currentPath) => {
+            for (const name of Object.keys(node)) {
+                const nextPath = currentPath === "/"
+                    ? `/${name}`
+                    : `${currentPath}/${name}`;
+
+                const child = node[name];
+
+                if (typeof child === "string") {
+                    if (child.toLowerCase().includes(keyword.toLowerCase())) {
+                        results.push(nextPath);
+                    }
+                } else if (child && typeof child === "object") {
+                    search(child, nextPath);
+                }
+            }
+        };
+
+        search(startNode, this.vfs.normalizePath(startPath));
+
+        return results;
+    }
+
     execute(command) {
         command = String(command || "").trim();
 
@@ -49,27 +189,65 @@ export class TerminalEngine {
         const params = args.slice(1);
 
         switch (cmd) {
+
             case "help":
                 return [
-                    "Available Commands",
+                    "AKWIRE SIMULATED LINUX TERMINAL",
                     "",
+                    "FILE SYSTEM",
                     "pwd                 Show current directory",
-                    "ls [path]           List files and directories",
+                    "ls [path]           List directory contents",
+                    "ls -l               Detailed file listing",
+                    "ls -la              Include hidden entries",
                     "cd <path>           Change directory",
                     "cat <file>          Display file contents",
-                    "grep [-i] <word> <file>  Search file contents",
+                    "head <file>         Display first 10 lines",
+                    "tail <file>         Display last 10 lines",
+                    "less <file>         Display file contents",
+                    "stat <file>         Display file information",
+                    "",
+                    "SEARCH",
+                    "grep <word> <file>  Search file contents",
+                    "grep -i <word> <file> Case-insensitive search",
+                    "grep -r <word> <dir> Recursive search",
                     "find <name>         Find a file or directory",
+                    "",
+                    "PERMISSIONS",
+                    "chmod <mode> <file> Change simulated permissions",
+                    "sudo <command>      Run a simulated privileged command",
+                    "",
+                    "NETWORK",
                     "nmap -sv <target>   Simulated service scan",
+                    "",
+                    "TERMINAL",
                     "history             Show command history",
                     "clear               Clear terminal output",
-                    "help                Show available commands"
+                    "help                Show available commands",
+                    "",
+                    "All commands run inside the Akwire simulated environment."
                 ].join("\n");
 
             case "pwd":
                 return this.vfs.pwd();
 
-            case "ls":
-                return this.vfs.ls(params[0] || this.vfs.pwd());
+            case "ls": {
+                let path = ".";
+                const options = {
+                    long: false,
+                    all: false
+                };
+
+                for (const param of params) {
+                    if (param.startsWith("-")) {
+                        if (param.includes("l")) options.long = true;
+                        if (param.includes("a")) options.all = true;
+                    } else {
+                        path = param;
+                    }
+                }
+
+                return this.listDirectory(path, options);
+            }
 
             case "cd":
                 return this.vfs.cd(params[0]);
@@ -77,48 +255,246 @@ export class TerminalEngine {
             case "cat":
                 return this.vfs.cat(params.join(" "));
 
-            case "grep": {
-                let ignoreCase = false;
-                let searchParams = [...params];
+            case "head":
+            case "tail": {
+                let count = 10;
+                let filename;
 
-                if (searchParams[0] === "-i") {
-                    ignoreCase = true;
-                    searchParams.shift();
+                if (params[0] === "-n") {
+                    count = Number(params[1]);
+
+                    if (!Number.isInteger(count) || count < 1 || count > 1000) {
+                        return "Usage: " + cmd + " [-n number] <file>";
+                    }
+
+                    filename = params.slice(2).join(" ");
+                } else {
+                    filename = params.join(" ");
                 }
 
-                if (searchParams.length < 2) {
-                    return "Usage: grep [-i] <keyword> <file>";
+                if (!filename) {
+                    return `Usage: ${cmd} [-n number] <file>`;
                 }
 
-                const keyword = searchParams.shift();
-                const filename = searchParams.join(" ");
                 const content = this.vfs.cat(filename);
 
-                if (
-                    content.startsWith("cat:") ||
-                    content.startsWith("Usage:")
-                ) {
+                if (content.startsWith("cat:")) {
                     return content;
                 }
 
                 const lines = content.split("\n");
-                const matches = lines.filter(line =>
-                    ignoreCase
-                        ? line.toLowerCase().includes(keyword.toLowerCase())
-                        : line.includes(keyword)
-                );
+
+                return cmd === "head"
+                    ? lines.slice(0, count).join("\n")
+                    : lines.slice(-count).join("\n");
+            }
+
+            case "less": {
+                if (!params.length) {
+                    return "Usage: less <file>";
+                }
+
+                return this.vfs.cat(params.join(" "));
+            }
+
+            case "stat": {
+                if (!params.length) {
+                    return "Usage: stat <file>";
+                }
+
+                const path = params.join(" ");
+                const node = this.vfs.getNode(path);
+
+                if (node === null) {
+                    return `stat: cannot stat '${path}': No such file or directory`;
+                }
+
+                const normalized = this.vfs.normalizePath(path);
+                const type = this.getFileType(node);
+
+                return [
+                    `File: ${path}`,
+                    `Type: ${type}`,
+                    `Size: ${this.getSize(node)} bytes`,
+                    `Access: ${this.getPermissions(normalized, node)}`,
+                    `Location: ${normalized}`
+                ].join("\n");
+            }
+
+            case "grep": {
+                let ignoreCase = false;
+                let recursive = false;
+                const searchParams = [...params];
+
+                while (
+                    searchParams.length &&
+                    searchParams[0].startsWith("-")
+                ) {
+                    const option = searchParams.shift();
+
+                    if (option.includes("i")) ignoreCase = true;
+                    if (option.includes("r")) recursive = true;
+                }
+
+                if (searchParams.length < 2) {
+                    return "Usage: grep [-i] [-r] <keyword> <file/directory>";
+                }
+
+                const keyword = searchParams.shift();
+                const target = searchParams.join(" ");
+
+                const matches = [];
+
+                const searchContent = (content, filename) => {
+                    const lines = content.split("\n");
+
+                    lines.forEach((line, index) => {
+                        const source = ignoreCase
+                            ? line.toLowerCase()
+                            : line;
+
+                        const term = ignoreCase
+                            ? keyword.toLowerCase()
+                            : keyword;
+
+                        if (source.includes(term)) {
+                            matches.push(
+                                recursive
+                                    ? `${filename}:${index + 1}:${line}`
+                                    : line
+                            );
+                        }
+                    });
+                };
+
+                if (recursive) {
+                    const node = this.vfs.getNode(target);
+
+                    if (node === null) {
+                        return `grep: ${target}: No such file or directory`;
+                    }
+
+                    if (typeof node === "string") {
+                        searchContent(node, target);
+                    } else {
+                        const files = this.searchFiles(keyword, target);
+
+                        for (const file of files) {
+                            const content = this.vfs.cat(file);
+
+                            if (!content.startsWith("cat:")) {
+                                searchContent(content, file);
+                            }
+                        }
+                    }
+                } else {
+                    const content = this.vfs.cat(target);
+
+                    if (content.startsWith("cat:")) {
+                        return content;
+                    }
+
+                    searchContent(content, target);
+                }
 
                 return matches.length
                     ? matches.join("\n")
                     : "No matches found.";
             }
 
-            case "find":
-                if (!params[0]) {
+            case "find": {
+                if (!params.length) {
                     return "Usage: find <name>";
                 }
 
-                return this.vfs.find(params[0]);
+                if (params.length === 1) {
+                    return this.vfs.find(params[0]);
+                }
+
+                const startPath = params[0];
+                const name = params[1];
+
+                const startNode = this.vfs.getNode(startPath);
+
+                if (startNode === null || typeof startNode !== "object") {
+                    return `find: '${startPath}': No such directory`;
+                }
+
+                const results = [];
+
+                const search = (node, currentPath) => {
+                    for (const key of Object.keys(node)) {
+                        const nextPath = currentPath === "/"
+                            ? `/${key}`
+                            : `${currentPath}/${key}`;
+
+                        if (key.includes(name)) {
+                            results.push(nextPath);
+                        }
+
+                        if (node[key] && typeof node[key] === "object") {
+                            search(node[key], nextPath);
+                        }
+                    }
+                };
+
+                search(startNode, this.vfs.normalizePath(startPath));
+
+                return results.length
+                    ? results.join("\n")
+                    : `find: '${name}': No matching files found`;
+            }
+
+            case "chmod": {
+                if (params.length < 2) {
+                    return "Usage: chmod <mode> <file>";
+                }
+
+                const mode = params[0];
+                const filename = params.slice(1).join(" ");
+
+                if (!/^[0-7]{3,4}$/.test(mode)) {
+                    return "chmod: invalid mode";
+                }
+
+                const node = this.vfs.getNode(filename);
+
+                if (node === null) {
+                    return `chmod: cannot access '${filename}': No such file or directory`;
+                }
+
+                const digits = mode.slice(-3);
+
+                const symbols = ["---", "--x", "-w-", "-wx", "r--", "r-x", "rw-", "rwx"];
+
+                const permissions =
+                    (typeof node === "string" ? "-" : "d") +
+                    digits.split("").map(digit => symbols[Number(digit)]).join("");
+
+                const normalized = this.vfs.normalizePath(filename);
+                this.permissions[normalized] = permissions;
+
+                return `Simulated permissions updated: ${permissions} ${filename}`;
+            }
+
+            case "sudo": {
+                if (!params.length) {
+                    return "Usage: sudo <command>";
+                }
+
+                const allowedCommands = [
+                    "ls", "cat", "head", "tail", "grep",
+                    "find", "stat", "pwd", "nmap"
+                ];
+
+                const requestedCommand = params[0];
+
+                if (!allowedCommands.includes(requestedCommand)) {
+                    return `sudo: ${requestedCommand}: command not permitted in this simulated environment`;
+                }
+
+                return this.execute(params.join(" "));
+            }
 
             case "nmap": {
                 const target = params[params.length - 1];
@@ -127,21 +503,29 @@ export class TerminalEngine {
                     return "Usage: nmap -sv <target>";
                 }
 
-                // Simulated scan for this training lab only.
+                // Simulated scan only.
                 if (target === "localhost") {
                     return [
-                        "Starting simulated service scan...",
-                        "Target: localhost",
+                        "Starting simulated Nmap service scan...",
+                        `Target: ${target}`,
+                        "Host is up (simulated).",
                         "",
-                        "PORT   STATE SERVICE",
-                        "21/tcp open  ftp",
-                        "22/tcp open  ssh",
+                        "PORT     STATE SERVICE VERSION",
+                        "21/tcp   open  ftp     vsftpd 3.0.3",
+                        "22/tcp   open  ssh     OpenSSH 8.2",
                         "",
+                        "Service detection performed in simulated environment.",
                         "Scan complete."
                     ].join("\n");
                 }
 
-                return `Simulated scan: no scan data configured for ${target}.`;
+                return [
+                    "Starting simulated Nmap service scan...",
+                    `Target: ${target}`,
+                    "",
+                    `No scan profile configured for ${target}.`,
+                    "This training environment only scans configured simulated targets."
+                ].join("\n");
             }
 
             case "history":
