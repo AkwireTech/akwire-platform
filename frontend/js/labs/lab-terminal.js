@@ -496,37 +496,151 @@ export class TerminalEngine {
                 return this.execute(params.join(" "));
             }
 
+            
             case "nmap": {
                 const target = params[params.length - 1];
 
-                if (!params.includes("-sv") || !target) {
-                    return "Usage: nmap -sv <target>";
-                }
-
-                // Simulated scan only.
-                if (target === "localhost") {
+                if (!target) {
                     return [
-                        "Starting simulated Nmap service scan...",
-                        `Target: ${target}`,
-                        "Host is up (simulated).",
+                        "Nmap - Simulated Network Scanner",
                         "",
-                        "PORT     STATE SERVICE VERSION",
-                        "21/tcp   open  ftp     vsftpd 3.0.3",
-                        "22/tcp   open  ssh     OpenSSH 8.2",
+                        "Usage:",
+                        "nmap -sn <target>       Host discovery",
+                        "nmap -sV <target>       Service detection",
+                        "nmap -p <port> <target> Scan specific port",
+                        "nmap -sV -p <port> <target> Combined scan",
                         "",
-                        "Service detection performed in simulated environment.",
-                        "Scan complete."
+                        "Example:",
+                        "nmap -sV 192.168.15.10"
                     ].join("\n");
                 }
 
-                return [
-                    "Starting simulated Nmap service scan...",
+                const validOptions = ["-sn", "-sV", "-sv", "-p"];
+
+                const scanOptions = params.filter(param =>
+                    validOptions.includes(param)
+                );
+
+                if (!scanOptions.length) {
+                    return "Usage: nmap -sV <target>";
+                }
+
+                // Only predefined simulated targets are supported.
+                const profiles = {
+                    localhost: {
+                        hostUp: true,
+                        ports: {
+                            "21": {
+                                state: "open",
+                                service: "ftp",
+                                version: "vsftpd 3.0.3"
+                            },
+                            "22": {
+                                state: "open",
+                                service: "ssh",
+                                version: "OpenSSH 8.2"
+                            }
+                        }
+                    },
+
+                    "192.168.15.10": {
+                        hostUp: true,
+                        ports: {
+                            "22": {
+                                state: "open",
+                                service: "ssh",
+                                version: "SSH service detected"
+                            }
+                        }
+                    }
+                };
+
+                const profile = profiles[target];
+
+                if (!profile) {
+                    return [
+                        "Starting simulated Nmap scan...",
+                        `Target: ${target}`,
+                        "",
+                        "No simulated scan profile configured.",
+                        "No real network connection was attempted."
+                    ].join("\n");
+                }
+
+                const discoveryOnly = scanOptions.includes("-sn");
+
+                if (discoveryOnly) {
+                    return [
+                        "Starting simulated host discovery...",
+                        `Host: ${target}`,
+                        `Host status: ${profile.hostUp ? "UP" : "DOWN"}`,
+                        "",
+                        "Host discovery complete."
+                    ].join("\n");
+                }
+
+                let selectedPorts = Object.keys(profile.ports);
+
+                const portIndex = params.indexOf("-p");
+
+                if (portIndex !== -1) {
+                    const requestedPort = params[portIndex + 1];
+
+                    if (!requestedPort || !/^\d+$/.test(requestedPort)) {
+                        return "Usage: nmap -p <port> <target>";
+                    }
+
+                    if (
+                        Number(requestedPort) < 1 ||
+                        Number(requestedPort) > 65535
+                    ) {
+                        return "Nmap: port must be between 1 and 65535.";
+                    }
+
+                    selectedPorts = [requestedPort];
+                }
+
+                const serviceDetection = scanOptions.some(option =>
+                    option.toLowerCase() === "-sv"
+                );
+
+                const output = [
+                    "Starting simulated Nmap scan...",
                     `Target: ${target}`,
+                    "Host is up (simulated).",
                     "",
-                    `No scan profile configured for ${target}.`,
-                    "This training environment only scans configured simulated targets."
-                ].join("\n");
+                    "PORT      STATE     SERVICE"
+                ];
+
+                for (const port of selectedPorts) {
+                    const service = profile.ports[port];
+
+                    if (service) {
+                        output.push(
+                            `${port}/tcp   open      ${service.service}`
+                        );
+
+                        if (serviceDetection) {
+                            output.push(
+                                `           VERSION   ${service.version}`
+                            );
+                        }
+                    } else {
+                        output.push(
+                            `${port}/tcp   closed    unknown`
+                        );
+                    }
+                }
+
+                output.push(
+                    "",
+                    "Scan complete.",
+                    "All results are simulated training data."
+                );
+
+                return output.join("\n");
             }
+
 
             case "history":
                 return this.history.length
