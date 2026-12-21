@@ -496,6 +496,133 @@ export class TerminalEngine {
                 return this.execute(params.join(" "));
             }
 
+
+
+            case "tshark": {
+                const filenameIndex = params.indexOf("-r");
+
+                if (
+                    filenameIndex === -1 ||
+                    !params[filenameIndex + 1]
+                ) {
+                    return [
+                        "AKWIRE SIMULATED WIRESHARK",
+                        "",
+                        "Usage:",
+                        "tshark -r <capture-file>",
+                        'tshark -r <capture-file> -Y "tcp"',
+                        'tshark -r <capture-file> -Y "ip.addr == 203.0.113.5"',
+                        "tshark -r <capture-file> -q -z io,stat,1"
+                    ].join("\n");
+                }
+
+                const filename = params[filenameIndex + 1];
+                const capture = this.vfs.cat(filename);
+
+                if (
+                    capture.startsWith("cat:") ||
+                    capture.startsWith("Usage:")
+                ) {
+                    return capture;
+                }
+
+                const sourceMatch = capture.match(/Source:\s*([0-9.]+)/i);
+                const destinationMatch = capture.match(/Destination:\s*([0-9.]+)/i);
+                const protocolMatch = capture.match(/Protocol:\s*(\w+)/i);
+                const portMatch = capture.match(/Port:\s*(\d+)/i);
+                const trafficMatch = capture.match(/Traffic:\s*([^\n]+)/i);
+
+                if (
+                    !sourceMatch ||
+                    !destinationMatch ||
+                    !protocolMatch
+                ) {
+                    return "tshark: capture does not contain recognized simulated packet data.";
+                }
+
+                const source = sourceMatch[1];
+                const destination = destinationMatch[1];
+                const protocol = protocolMatch[1].toUpperCase();
+                const port = portMatch ? portMatch[1] : "Unknown";
+                const traffic = trafficMatch ? trafficMatch[1].trim() : "Unknown";
+
+                const filterIndex = params.indexOf("-Y");
+
+                let filter = "";
+
+                if (filterIndex !== -1) {
+                    filter = params.slice(filterIndex + 1).join(" ")
+                        .replace(/^["']|["']$/g, "");
+                }
+
+                if (filter) {
+                    if (
+                        filter === "tcp" &&
+                        protocol !== "TCP"
+                    ) {
+                        return "No packets matched the display filter.";
+                    }
+
+                    const ipFilter = filter.match(
+                        /ip\.addr\s*==\s*([0-9.]+)/
+                    );
+
+                    if (
+                        ipFilter &&
+                        ipFilter[1] !== source &&
+                        ipFilter[1] !== destination
+                    ) {
+                        return "No packets matched the display filter.";
+                    }
+
+                    if (
+                        !filter.includes("tcp") &&
+                        !ipFilter
+                    ) {
+                        return `Unsupported display filter: ${filter}`;
+                    }
+                }
+
+                if (
+                    params.includes("-q") &&
+                    params.includes("-z")
+                ) {
+                    return [
+                        "Simulated Wireshark I/O Statistics",
+                        "",
+                        `Capture file: ${filename}`,
+                        `Protocol: ${protocol}`,
+                        `Source: ${source}`,
+                        `Destination: ${destination}`,
+                        `Destination port: ${port}`,
+                        `Observed traffic: ${traffic}`,
+                        "",
+                        "Traffic direction: Outbound",
+                        "Analysis: Review for possible data exfiltration.",
+                        "",
+                        "Statistics generated from simulated training data."
+                    ].join("\n");
+                }
+
+                return [
+                    "Simulated Wireshark Packet Analysis",
+                    "",
+                    `Reading from: ${filename}`,
+                    "",
+                    "No.   Source          Destination       Protocol   Port",
+                    `1     ${source.padEnd(15)} ${destination.padEnd(16)} ${protocol.padEnd(10)} ${port}`,
+                    "",
+                    `Observed traffic: ${traffic}`,
+                    "",
+                    filter
+                        ? `Display filter: ${filter}`
+                        : "Display filter: None",
+                    "",
+                    "Packet analysis complete."
+                ].join("\n");
+            }
+
+
             
             case "nmap": {
                 const target = params[params.length - 1];
