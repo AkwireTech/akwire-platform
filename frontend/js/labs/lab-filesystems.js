@@ -192,7 +192,29 @@ Potential phishing indicators identified.
 `
         }
     }
-}
+},
+
+
+
+    "lab-08": {
+        home: {
+            analyst: {
+                "alerts.log": `
+[HIGH] Multiple failed logins detected
+[MEDIUM] Administrator account targeted
+[HIGH] Possible brute force attack
+`,
+                "auth.log": `
+FAILED LOGIN administrator
+FAILED LOGIN administrator
+FAILED LOGIN administrator
+`,
+                "attacker_ip.txt": `
+198.51.100.25
+`
+            }
+        }
+    },
 
 
 };
