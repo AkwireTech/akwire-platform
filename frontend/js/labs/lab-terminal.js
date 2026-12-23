@@ -498,62 +498,114 @@ export class TerminalEngine {
 
 
 
+            
             case "siem": {
                 const action = params[0];
 
-                const alerts = [
-                    {
-                        id: "ALERT001",
-                        severity: "HIGH",
-                        title: "Multiple Failed Login Attempts",
-                        source: "198.51.100.25",
-                        username: "administrator",
-                        description: "Repeated failed authentication attempts detected.",
-                        classification: "Brute force"
-                    },
-                    {
-                        id: "ALERT002",
-                        severity: "MEDIUM",
-                        title: "Administrator Account Targeted",
-                        source: "198.51.100.25",
-                        username: "administrator",
-                        description: "Multiple authentication failures involving a privileged account.",
-                        classification: "Suspicious authentication"
-                    },
-                    {
-                        id: "ALERT003",
-                        severity: "HIGH",
-                        title: "Possible Brute Force Attack",
-                        source: "198.51.100.25",
-                        username: "administrator",
-                        description: "Authentication activity indicates possible automated password guessing.",
-                        classification: "Brute force"
-                    }
-                ];
+                // Read evidence from the active simulated filesystem.
+                const readEvidence = filename => {
+                    const content = this.vfs.cat(filename);
+
+                    return content.startsWith("cat:")
+                        ? ""
+                        : content;
+                };
+
+                const alertsLog = readEvidence("alerts.log");
+                const authLog = readEvidence("auth.log");
+                const attackerLog = readEvidence("attacker_ip.txt");
+
+                // Build alerts dynamically from alerts.log.
+                const alerts = alertsLog
+                    .split("\n")
+                    .map(line => line.trim())
+                    .filter(Boolean)
+                    .map((line, index) => {
+                        const match = line.match(
+                            /^\[(HIGH|MEDIUM|LOW)\]\s*(.+)$/i
+                        );
+
+                        if (!match) return null;
+
+                        return {
+                            id: `ALERT${String(index + 1).padStart(3, "0")}`,
+                            severity: match[1].toUpperCase(),
+                            title: match[2]
+                        };
+                    })
+                    .filter(Boolean);
+
+                // Extract authentication evidence.
+                const failedEvents = authLog
+                    .split("\n")
+                    .filter(line =>
+                        /failed|failure|invalid/i.test(line)
+                    );
+
+                const usernameMatches = authLog.match(
+                    /(?:failed login|failed password for|invalid user)\s+([a-zA-Z0-9_.-]+)/ig
+                ) || [];
+
+                const usernames = usernameMatches.map(entry => {
+                    const match = entry.match(
+                        /(?:failed login|failed password for|invalid user)\s+([a-zA-Z0-9_.-]+)/i
+                    );
+
+                    return match ? match[1] : null;
+                }).filter(Boolean);
+
+                const targetedUsername = usernames.length
+                    ? usernames[0]
+                    : "Unknown";
+
+                const attackerMatch =
+                    attackerLog.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/) ||
+                    authLog.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+
+                const attackerIP = attackerMatch
+                    ? attackerMatch[0]
+                    : "Unknown";
+
+                const isBruteForce =
+                    failedEvents.length >= 3 ||
+                    /brute force/i.test(alertsLog);
+
+                const classification = isBruteForce
+                    ? "Brute force"
+                    : "Suspicious authentication";
 
                 if (!action || action === "help") {
                     return [
-                        "AKWIRE SIMULATED SIEM",
+                        "AKWIRE DYNAMIC SIEM",
                         "",
                         "Available commands:",
                         "siem alerts",
                         "siem show ALERT001",
                         "siem search failed-login",
                         "siem stats",
-                        "siem investigate ALERT001"
+                        "siem investigate ALERT001",
+                        "",
+                        "Evidence sources:",
+                        "alerts.log",
+                        "auth.log",
+                        "attacker_ip.txt"
                     ].join("\n");
                 }
 
                 if (action === "alerts") {
+                    if (!alerts.length) {
+                        return "SIEM: No alerts found in the active lab.";
+                    }
+
                     return [
                         "SECURITY OPERATIONS CENTER",
                         "",
-                        "ID        SEVERITY   ALERT",
+                        "ID          SEVERITY   ALERT",
                         ...alerts.map(alert =>
-                            `${alert.id}   ${alert.severity.padEnd(9)} ${alert.title}`
+                            `${alert.id.padEnd(11)} ${alert.severity.padEnd(10)} ${alert.title}`
                         ),
                         "",
-                        `${alerts.length} simulated alerts found.`
+                        `${alerts.length} alerts loaded from alerts.log.`
                     ].join("\n");
                 }
 
@@ -569,11 +621,14 @@ export class TerminalEngine {
                         `Alert ID: ${alert.id}`,
                         `Severity: ${alert.severity}`,
                         `Title: ${alert.title}`,
-                        `Source IP: ${alert.source}`,
-                        `Target Username: ${alert.username}`,
-                        `Classification: ${alert.classification}`,
+                        `Source IP: ${attackerIP}`,
+                        `Target Username: ${targetedUsername}`,
+                        `Classification: ${classification}`,
                         "",
-                        alert.description
+                        "Evidence:",
+                        `Failed authentication events: ${failedEvents.length}`,
+                        "",
+                        "Source: active lab filesystem"
                     ].join("\n");
                 }
 
@@ -584,21 +639,23 @@ export class TerminalEngine {
                         return "Usage: siem search <keyword>";
                     }
 
-                    const authLog = this.vfs.cat("auth.log");
+                    const evidenceFiles = [
+                        ["alerts.log", alertsLog],
+                        ["auth.log", authLog],
+                        ["attacker_ip.txt", attackerLog]
+                    ];
 
-                    const alertLog = this.vfs.cat("alerts.log");
+                    const matches = [];
 
-                    const evidence = [authLog, alertLog]
-                        .filter(content =>
-                            !content.startsWith("cat:")
-                        )
-                        .join("\n");
-
-                    const matches = evidence
-                        .split("\n")
-                        .filter(line =>
-                            line.toLowerCase().includes(term)
-                        );
+                    for (const [filename, content] of evidenceFiles) {
+                        content.split("\n").forEach((line, index) => {
+                            if (line.toLowerCase().includes(term)) {
+                                matches.push(
+                                    `${filename}:${index + 1}: ${line.trim()}`
+                                );
+                            }
+                        });
+                    }
 
                     return matches.length
                         ? [
@@ -610,15 +667,28 @@ export class TerminalEngine {
                 }
 
                 if (action === "stats") {
+                    const high = alerts.filter(
+                        alert => alert.severity === "HIGH"
+                    ).length;
+
+                    const medium = alerts.filter(
+                        alert => alert.severity === "MEDIUM"
+                    ).length;
+
+                    const low = alerts.filter(
+                        alert => alert.severity === "LOW"
+                    ).length;
+
                     return [
                         "SIEM ALERT STATISTICS",
                         "",
                         `Total Alerts: ${alerts.length}`,
-                        `High Severity: ${alerts.filter(a => a.severity === "HIGH").length}`,
-                        `Medium Severity: ${alerts.filter(a => a.severity === "MEDIUM").length}`,
-                        "Low Severity: 0",
+                        `High Severity: ${high}`,
+                        `Medium Severity: ${medium}`,
+                        `Low Severity: ${low}`,
+                        `Failed Authentication Events: ${failedEvents.length}`,
                         "",
-                        "All statistics use simulated training data."
+                        "Statistics generated from active lab evidence."
                     ].join("\n");
                 }
 
@@ -635,23 +705,30 @@ export class TerminalEngine {
                         "",
                         `Alert: ${alert.id}`,
                         `Severity: ${alert.severity}`,
-                        `Source IP: ${alert.source}`,
-                        `Target Account: ${alert.username}`,
-                        `Classification: ${alert.classification}`,
+                        `Description: ${alert.title}`,
                         "",
-                        "Assessment:",
-                        alert.description,
+                        "CORRELATED EVIDENCE",
+                        `Source IP: ${attackerIP}`,
+                        `Target Account: ${targetedUsername}`,
+                        `Failed Authentication Events: ${failedEvents.length}`,
+                        `Classification: ${classification}`,
                         "",
-                        "Recommended investigation:",
+                        "ASSESSMENT",
+                        isBruteForce
+                            ? "Multiple failed authentication events indicate possible brute-force activity."
+                            : "Available evidence does not establish a brute-force pattern.",
+                        "",
+                        "RECOMMENDED INVESTIGATION",
                         "1. Review authentication logs.",
-                        "2. Correlate failed login events.",
-                        "3. Verify the source IP.",
-                        "4. Document findings."
+                        "2. Verify the source IP.",
+                        "3. Correlate related security alerts.",
+                        "4. Document investigation findings."
                     ].join("\n");
                 }
 
                 return `siem: unknown command '${action}'. Type 'siem help'.`;
             }
+
 
 
 
