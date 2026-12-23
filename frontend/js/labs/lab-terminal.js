@@ -498,6 +498,163 @@ export class TerminalEngine {
 
 
 
+            case "siem": {
+                const action = params[0];
+
+                const alerts = [
+                    {
+                        id: "ALERT001",
+                        severity: "HIGH",
+                        title: "Multiple Failed Login Attempts",
+                        source: "198.51.100.25",
+                        username: "administrator",
+                        description: "Repeated failed authentication attempts detected.",
+                        classification: "Brute force"
+                    },
+                    {
+                        id: "ALERT002",
+                        severity: "MEDIUM",
+                        title: "Administrator Account Targeted",
+                        source: "198.51.100.25",
+                        username: "administrator",
+                        description: "Multiple authentication failures involving a privileged account.",
+                        classification: "Suspicious authentication"
+                    },
+                    {
+                        id: "ALERT003",
+                        severity: "HIGH",
+                        title: "Possible Brute Force Attack",
+                        source: "198.51.100.25",
+                        username: "administrator",
+                        description: "Authentication activity indicates possible automated password guessing.",
+                        classification: "Brute force"
+                    }
+                ];
+
+                if (!action || action === "help") {
+                    return [
+                        "AKWIRE SIMULATED SIEM",
+                        "",
+                        "Available commands:",
+                        "siem alerts",
+                        "siem show ALERT001",
+                        "siem search failed-login",
+                        "siem stats",
+                        "siem investigate ALERT001"
+                    ].join("\n");
+                }
+
+                if (action === "alerts") {
+                    return [
+                        "SECURITY OPERATIONS CENTER",
+                        "",
+                        "ID        SEVERITY   ALERT",
+                        ...alerts.map(alert =>
+                            `${alert.id}   ${alert.severity.padEnd(9)} ${alert.title}`
+                        ),
+                        "",
+                        `${alerts.length} simulated alerts found.`
+                    ].join("\n");
+                }
+
+                if (action === "show") {
+                    const id = params[1];
+                    const alert = alerts.find(item => item.id === id);
+
+                    if (!alert) {
+                        return `SIEM: Alert '${id || ""}' not found.`;
+                    }
+
+                    return [
+                        `Alert ID: ${alert.id}`,
+                        `Severity: ${alert.severity}`,
+                        `Title: ${alert.title}`,
+                        `Source IP: ${alert.source}`,
+                        `Target Username: ${alert.username}`,
+                        `Classification: ${alert.classification}`,
+                        "",
+                        alert.description
+                    ].join("\n");
+                }
+
+                if (action === "search") {
+                    const term = params.slice(1).join(" ").toLowerCase();
+
+                    if (!term) {
+                        return "Usage: siem search <keyword>";
+                    }
+
+                    const authLog = this.vfs.cat("auth.log");
+
+                    const alertLog = this.vfs.cat("alerts.log");
+
+                    const evidence = [authLog, alertLog]
+                        .filter(content =>
+                            !content.startsWith("cat:")
+                        )
+                        .join("\n");
+
+                    const matches = evidence
+                        .split("\n")
+                        .filter(line =>
+                            line.toLowerCase().includes(term)
+                        );
+
+                    return matches.length
+                        ? [
+                            "SIEM EVENT SEARCH",
+                            "",
+                            ...matches
+                        ].join("\n")
+                        : "No matching SIEM events found.";
+                }
+
+                if (action === "stats") {
+                    return [
+                        "SIEM ALERT STATISTICS",
+                        "",
+                        `Total Alerts: ${alerts.length}`,
+                        `High Severity: ${alerts.filter(a => a.severity === "HIGH").length}`,
+                        `Medium Severity: ${alerts.filter(a => a.severity === "MEDIUM").length}`,
+                        "Low Severity: 0",
+                        "",
+                        "All statistics use simulated training data."
+                    ].join("\n");
+                }
+
+                if (action === "investigate") {
+                    const id = params[1];
+                    const alert = alerts.find(item => item.id === id);
+
+                    if (!alert) {
+                        return `SIEM: Alert '${id || ""}' not found.`;
+                    }
+
+                    return [
+                        "SIEM INVESTIGATION REPORT",
+                        "",
+                        `Alert: ${alert.id}`,
+                        `Severity: ${alert.severity}`,
+                        `Source IP: ${alert.source}`,
+                        `Target Account: ${alert.username}`,
+                        `Classification: ${alert.classification}`,
+                        "",
+                        "Assessment:",
+                        alert.description,
+                        "",
+                        "Recommended investigation:",
+                        "1. Review authentication logs.",
+                        "2. Correlate failed login events.",
+                        "3. Verify the source IP.",
+                        "4. Document findings."
+                    ].join("\n");
+                }
+
+                return `siem: unknown command '${action}'. Type 'siem help'.`;
+            }
+
+
+
             case "tshark": {
                 const filenameIndex = params.indexOf("-r");
 
