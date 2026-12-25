@@ -180,6 +180,31 @@ Traffic: 500MB outbound
     }
 },
 
+
+"network.json": `
+{
+  "hosts": [
+    {
+      "ip": "192.168.1.10",
+      "hostname": "internal-workstation",
+      "ports": []
+    },
+    {
+      "ip": "203.0.113.5",
+      "hostname": "external-server",
+      "ports": [
+        {
+          "port": 443,
+          "protocol": "tcp",
+          "service": "https",
+          "state": "observed"
+        }
+      ]
+    }
+  ]
+}
+`,
+
 "SEC002": {
     home: {
         analyst: {
@@ -233,7 +258,20 @@ FAILED LOGIN administrator
 `,
                 "attacker_ip.txt": `
 198.51.100.25
+`,
+
+"network.json": `
+{
+  "hosts": [
+    {
+      "ip": "198.51.100.25",
+      "hostname": "suspected-attacker",
+      "ports": []
+    }
+  ]
+}
 `
+
             }
         }
     },
