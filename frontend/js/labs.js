@@ -518,6 +518,18 @@ function loadLab(labID) {
 }
 
 
+// Safely escape evidence text before displaying it.
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+
 // ===================================
 // EVIDENCE COLLECTION
 // ===================================
