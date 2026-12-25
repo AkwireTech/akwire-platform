@@ -620,6 +620,157 @@ if (evidenceForm) {
 }
 
 
+const reportButton =
+    document.getElementById("generate-incident-report");
+
+if (reportButton) {
+    reportButton.addEventListener(
+        "click",
+        generateIncidentReport
+    );
+}
+
+
+// ===================================
+// INCIDENT REPORT GENERATOR
+// ===================================
+
+function generateIncidentReport() {
+
+    const reportContainer =
+        document.getElementById("incident-report");
+
+    if (!reportContainer) return;
+
+    if (collectedEvidence.length === 0) {
+        reportContainer.textContent =
+            "Collect evidence before generating an incident report.";
+        return;
+    }
+
+    const lab = masterLabs[currentLabID];
+
+    const reportDate = new Date().toLocaleString();
+
+    const evidenceDetails = collectedEvidence.map((item, index) => `
+        <div class="report-evidence">
+
+            <h4>Evidence ${index + 1}</h4>
+
+            <p><strong>Type:</strong> ${escapeHtml(item.type)}</p>
+
+            <p><strong>Finding:</strong> ${escapeHtml(item.value)}</p>
+
+            <p><strong>Investigation Notes:</strong></p>
+
+            <p>${escapeHtml(item.notes)}</p>
+
+        </div>
+    `).join("");
+
+    const reportText = [
+        "AKWIRE CYBER RANGE",
+        "INCIDENT INVESTIGATION REPORT",
+        "",
+        `Mission: ${lab?.title || currentLabID}`,
+        `Investigation Date: ${reportDate}`,
+        `Total Evidence Collected: ${collectedEvidence.length}`,
+        "",
+        "EVIDENCE FINDINGS",
+        "",
+        ...collectedEvidence.flatMap((item, index) => [
+            `Evidence ${index + 1}`,
+            `Type: ${item.type}`,
+            `Finding: ${item.value}`,
+            `Notes: ${item.notes}`,
+            ""
+        ]),
+        "ANALYST CONCLUSION",
+        "Review the collected evidence and document the incident conclusion.",
+        "",
+        "END OF REPORT"
+    ].join("\n");
+
+    reportContainer.innerHTML = `
+        <div class="incident-report-content">
+
+            <h3>AKWIRE CYBER RANGE</h3>
+
+            <h4>INCIDENT INVESTIGATION REPORT</h4>
+
+            <p>
+                <strong>Mission:</strong>
+                ${escapeHtml(lab?.title || currentLabID)}
+            </p>
+
+            <p>
+                <strong>Investigation Date:</strong>
+                ${escapeHtml(reportDate)}
+            </p>
+
+            <p>
+                <strong>Total Evidence:</strong>
+                ${collectedEvidence.length}
+            </p>
+
+            <hr>
+
+            <h4>Evidence Findings</h4>
+
+            ${evidenceDetails}
+
+            <hr>
+
+            <h4>Analyst Conclusion</h4>
+
+            <p>
+                Review the collected evidence and document
+                the incident conclusion.
+            </p>
+
+            <p><strong>END OF REPORT</strong></p>
+
+            <button
+                type="button"
+                id="copy-incident-report"
+                class="btn-secondary">
+
+                Copy Report
+
+            </button>
+
+        </div>
+    `;
+
+    const copyButton =
+        document.getElementById("copy-incident-report");
+
+    if (copyButton) {
+
+        copyButton.addEventListener("click", async () => {
+
+            try {
+
+                await navigator.clipboard.writeText(reportText);
+
+                copyButton.textContent = "Report Copied!";
+
+            } catch (error) {
+
+                console.error("Report copy failed:", error);
+
+                copyButton.textContent = "Copy Failed";
+
+            }
+
+        });
+
+    }
+
+}
+
+
+
 // ==============================
 // TASK COMPLETION
 // ==============================
