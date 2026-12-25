@@ -153,6 +153,7 @@ Scheduled task detected:
 },
 
 
+
 "lab-06": {
     home: {
         analyst: {
@@ -175,13 +176,8 @@ Destination: 203.0.113.5
 Protocol: TCP
 Port: 443
 Traffic: 500MB outbound
-`
-        }
-    }
-},
-
-
-"network.json": `
+`,
+            "network.json": `
 {
   "hosts": [
     {
@@ -203,7 +199,11 @@ Traffic: 500MB outbound
     }
   ]
 }
-`,
+`
+        }
+    }
+},
+
 
 "SEC002": {
     home: {
