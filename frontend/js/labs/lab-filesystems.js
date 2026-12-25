@@ -50,6 +50,28 @@ Recommended checks:
 3. Review firewall settings.
 4. Document evidence before remediation.
 `,
+
+
+"network.json": `
+{
+  "hosts": [
+    {
+      "ip": "192.168.15.10",
+      "hostname": "production-server",
+      "ports": [
+        {
+          "port": 22,
+          "protocol": "tcp",
+          "service": "ssh",
+          "version": "OpenSSH 8.2",
+          "state": "open"
+        }
+      ]
+    }
+  ]
+}
+`,
+
                 "firewall.log": `
 01:14:02 ALLOW TCP 192.168.15.201 -> 192.168.15.10:22
 01:14:04 ALLOW TCP 192.168.15.201 -> 192.168.15.10:22

@@ -857,139 +857,154 @@ export class TerminalEngine {
 
 
             
+            
             case "nmap": {
                 const target = params[params.length - 1];
 
                 if (!target) {
                     return [
-                        "Nmap - Simulated Network Scanner",
+                        "AKWIRE SIMULATED NMAP",
                         "",
                         "Usage:",
-                        "nmap -sn <target>       Host discovery",
-                        "nmap -sV <target>       Service detection",
-                        "nmap -p <port> <target> Scan specific port",
-                        "nmap -sV -p <port> <target> Combined scan",
-                        "",
-                        "Example:",
-                        "nmap -sV 192.168.15.10"
+                        "nmap -sn <target>",
+                        "nmap -sV <target>",
+                        "nmap -p <port> <target>",
+                        "nmap -sV -p <port> <target>"
                     ].join("\n");
                 }
 
-                const validOptions = ["-sn", "-sV", "-sv", "-p"];
+                // Read network configuration from the active lab.
+                const networkContent = this.vfs.cat("network.json");
 
-                const scanOptions = params.filter(param =>
-                    validOptions.includes(param)
-                );
+                let hosts = [];
 
-                if (!scanOptions.length) {
-                    return "Usage: nmap -sV <target>";
+                if (!networkContent.startsWith("cat:")) {
+                    try {
+                        const config = JSON.parse(networkContent);
+                        hosts = Array.isArray(config.hosts)
+                            ? config.hosts
+                            : [];
+                    } catch {
+                        return "Nmap: Invalid network.json configuration.";
+                    }
                 }
 
-                // Only predefined simulated targets are supported.
-                const profiles = {
-                    localhost: {
-                        hostUp: true,
-                        ports: {
-                            "21": {
-                                state: "open",
+                // Preserve existing localhost behavior.
+                if (
+                    target === "localhost" &&
+                    !hosts.some(host => host.ip === target)
+                ) {
+                    hosts.push({
+                        ip: "localhost",
+                        hostname: "localhost",
+                        ports: [
+                            {
+                                port: 21,
+                                protocol: "tcp",
                                 service: "ftp",
-                                version: "vsftpd 3.0.3"
+                                version: "vsftpd 3.0.3",
+                                state: "open"
                             },
-                            "22": {
-                                state: "open",
+                            {
+                                port: 22,
+                                protocol: "tcp",
                                 service: "ssh",
-                                version: "OpenSSH 8.2"
+                                version: "OpenSSH 8.2",
+                                state: "open"
                             }
-                        }
-                    },
+                        ]
+                    });
+                }
 
-                    "192.168.15.10": {
-                        hostUp: true,
-                        ports: {
-                            "22": {
-                                state: "open",
-                                service: "ssh",
-                                version: "SSH service detected"
-                            }
-                        }
-                    }
-                };
+                const host = hosts.find(item =>
+                    item.ip === target ||
+                    item.hostname === target
+                );
 
-                const profile = profiles[target];
-
-                if (!profile) {
+                if (!host) {
                     return [
                         "Starting simulated Nmap scan...",
                         `Target: ${target}`,
                         "",
-                        "No simulated scan profile configured.",
+                        "Host not found in active lab network configuration.",
                         "No real network connection was attempted."
                     ].join("\n");
                 }
 
-                const discoveryOnly = scanOptions.includes("-sn");
-
-                if (discoveryOnly) {
+                if (params.includes("-sn")) {
                     return [
                         "Starting simulated host discovery...",
-                        `Host: ${target}`,
-                        `Host status: ${profile.hostUp ? "UP" : "DOWN"}`,
+                        `Host: ${host.hostname || target}`,
+                        `IP Address: ${host.ip}`,
+                        "Host status: UP",
                         "",
                         "Host discovery complete."
                     ].join("\n");
                 }
 
-                let selectedPorts = Object.keys(profile.ports);
-
                 const portIndex = params.indexOf("-p");
+                let selectedPorts = host.ports || [];
 
                 if (portIndex !== -1) {
                     const requestedPort = params[portIndex + 1];
 
-                    if (!requestedPort || !/^\d+$/.test(requestedPort)) {
+                    if (
+                        !requestedPort ||
+                        !/^\d+$/.test(requestedPort)
+                    ) {
                         return "Usage: nmap -p <port> <target>";
                     }
 
-                    if (
-                        Number(requestedPort) < 1 ||
-                        Number(requestedPort) > 65535
-                    ) {
+                    const portNumber = Number(requestedPort);
+
+                    if (portNumber < 1 || portNumber > 65535) {
                         return "Nmap: port must be between 1 and 65535.";
                     }
 
-                    selectedPorts = [requestedPort];
+                    selectedPorts = selectedPorts.filter(
+                        item => Number(item.port) === portNumber
+                    );
+
+                    if (!selectedPorts.length) {
+                        selectedPorts = [{
+                            port: portNumber,
+                            protocol: "tcp",
+                            service: "unknown",
+                            state: "closed"
+                        }];
+                    }
                 }
 
-                const serviceDetection = scanOptions.some(option =>
+                const serviceDetection = params.some(option =>
                     option.toLowerCase() === "-sv"
                 );
 
                 const output = [
                     "Starting simulated Nmap scan...",
-                    `Target: ${target}`,
+                    `Target: ${host.hostname || target}`,
+                    `IP Address: ${host.ip}`,
                     "Host is up (simulated).",
                     "",
                     "PORT      STATE     SERVICE"
                 ];
 
-                for (const port of selectedPorts) {
-                    const service = profile.ports[port];
+                for (const item of selectedPorts) {
+                    const protocol = item.protocol || "tcp";
+                    const state = item.state || "unknown";
 
-                    if (service) {
-                        output.push(
-                            `${port}/tcp   open      ${service.service}`
-                        );
+                    output.push(
+                        `${item.port}/${protocol}   ${state.padEnd(9)} ${item.service || "unknown"}`
+                    );
 
-                        if (serviceDetection) {
-                            output.push(
-                                `           VERSION   ${service.version}`
-                            );
-                        }
-                    } else {
+                    if (serviceDetection && item.version) {
                         output.push(
-                            `${port}/tcp   closed    unknown`
+                            `                    VERSION: ${item.version}`
                         );
                     }
+                }
+
+                if (!selectedPorts.length) {
+                    output.push("No configured ports found.");
                 }
 
                 output.push(
@@ -1000,6 +1015,7 @@ export class TerminalEngine {
 
                 return output.join("\n");
             }
+
 
 
             case "history":
