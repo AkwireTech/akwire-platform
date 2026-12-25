@@ -731,6 +731,7 @@ export class TerminalEngine {
 
 
 
+            
             case "tshark": {
                 const filenameIndex = params.indexOf("-r");
 
@@ -744,40 +745,33 @@ export class TerminalEngine {
                         "Usage:",
                         "tshark -r <capture-file>",
                         'tshark -r <capture-file> -Y "tcp"',
+                        'tshark -r <capture-file> -Y "udp"',
                         'tshark -r <capture-file> -Y "ip.addr == 203.0.113.5"',
+                        'tshark -r <capture-file> -Y "tcp.port == 443"',
                         "tshark -r <capture-file> -q -z io,stat,1"
                     ].join("\n");
                 }
 
                 const filename = params[filenameIndex + 1];
-                const capture = this.vfs.cat(filename);
 
-                if (
-                    capture.startsWith("cat:") ||
-                    capture.startsWith("Usage:")
-                ) {
-                    return capture;
+                const packetContent = this.vfs.cat("packets.json");
+
+                if (packetContent.startsWith("cat:")) {
+                    return "tshark: packets.json not found in the active lab.";
                 }
 
-                const sourceMatch = capture.match(/Source:\s*([0-9.]+)/i);
-                const destinationMatch = capture.match(/Destination:\s*([0-9.]+)/i);
-                const protocolMatch = capture.match(/Protocol:\s*(\w+)/i);
-                const portMatch = capture.match(/Port:\s*(\d+)/i);
-                const trafficMatch = capture.match(/Traffic:\s*([^\n]+)/i);
+                let packets;
 
-                if (
-                    !sourceMatch ||
-                    !destinationMatch ||
-                    !protocolMatch
-                ) {
-                    return "tshark: capture does not contain recognized simulated packet data.";
+                try {
+                    const parsed = JSON.parse(packetContent);
+                    packets = parsed.packets;
+
+                    if (!Array.isArray(packets)) {
+                        return "tshark: Invalid packet configuration.";
+                    }
+                } catch {
+                    return "tshark: Unable to read simulated packet data.";
                 }
-
-                const source = sourceMatch[1];
-                const destination = destinationMatch[1];
-                const protocol = protocolMatch[1].toUpperCase();
-                const port = portMatch ? portMatch[1] : "Unknown";
-                const traffic = trafficMatch ? trafficMatch[1].trim() : "Unknown";
 
                 const filterIndex = params.indexOf("-Y");
 
@@ -785,75 +779,141 @@ export class TerminalEngine {
 
                 if (filterIndex !== -1) {
                     filter = params.slice(filterIndex + 1).join(" ")
-                        .replace(/^["']|["']$/g, "");
+                        .replace(/^["']|["']$/g, "")
+                        .trim();
                 }
 
-                if (filter) {
-                    if (
-                        filter === "tcp" &&
-                        protocol !== "TCP"
-                    ) {
-                        return "No packets matched the display filter.";
+                const filteredPackets = packets.filter(packet => {
+                    if (!filter) return true;
+
+                    if (filter === "tcp") {
+                        return packet.protocol === "TCP";
                     }
 
-                    const ipFilter = filter.match(
-                        /ip\.addr\s*==\s*([0-9.]+)/
+                    if (filter === "udp") {
+                        return packet.protocol === "UDP";
+                    }
+
+                    const ipMatch = filter.match(
+                        /^ip\.addr\s*==\s*([0-9.]+)$/
                     );
 
-                    if (
-                        ipFilter &&
-                        ipFilter[1] !== source &&
-                        ipFilter[1] !== destination
-                    ) {
-                        return "No packets matched the display filter.";
+                    if (ipMatch) {
+                        return (
+                            packet.source === ipMatch[1] ||
+                            packet.destination === ipMatch[1]
+                        );
                     }
 
-                    if (
-                        !filter.includes("tcp") &&
-                        !ipFilter
-                    ) {
-                        return `Unsupported display filter: ${filter}`;
+                    const sourceMatch = filter.match(
+                        /^ip\.src\s*==\s*([0-9.]+)$/
+                    );
+
+                    if (sourceMatch) {
+                        return packet.source === sourceMatch[1];
                     }
-                }
+
+                    const destinationMatch = filter.match(
+                        /^ip\.dst\s*==\s*([0-9.]+)$/
+                    );
+
+                    if (destinationMatch) {
+                        return packet.destination === destinationMatch[1];
+                    }
+
+                    const portMatch = filter.match(
+                        /^tcp\.port\s*==\s*(\d+)$/
+                    );
+
+                    if (portMatch) {
+                        const port = Number(portMatch[1]);
+
+                        return (
+                            packet.protocol === "TCP" &&
+                            (
+                                Number(packet.sourcePort) === port ||
+                                Number(packet.destinationPort) === port
+                            )
+                        );
+                    }
+
+                    return false;
+                });
 
                 if (
                     params.includes("-q") &&
                     params.includes("-z")
                 ) {
+                    const totalBytes = filteredPackets.reduce(
+                        (total, packet) => total + Number(packet.length || 0),
+                        0
+                    );
+
+                    const protocols = {};
+
+                    filteredPackets.forEach(packet => {
+                        protocols[packet.protocol] =
+                            (protocols[packet.protocol] || 0) + 1;
+                    });
+
                     return [
-                        "Simulated Wireshark I/O Statistics",
+                        "SIMULATED WIRESHARK I/O STATISTICS",
                         "",
                         `Capture file: ${filename}`,
-                        `Protocol: ${protocol}`,
-                        `Source: ${source}`,
-                        `Destination: ${destination}`,
-                        `Destination port: ${port}`,
-                        `Observed traffic: ${traffic}`,
+                        `Total packets: ${filteredPackets.length}`,
+                        `Total bytes: ${totalBytes}`,
                         "",
-                        "Traffic direction: Outbound",
-                        "Analysis: Review for possible data exfiltration.",
+                        "Protocol distribution:",
+                        ...Object.entries(protocols).map(
+                            ([protocol, count]) =>
+                                `${protocol}: ${count} packets`
+                        ),
                         "",
                         "Statistics generated from simulated training data."
                     ].join("\n");
                 }
 
-                return [
-                    "Simulated Wireshark Packet Analysis",
+                if (!filteredPackets.length) {
+                    return [
+                        "SIMULATED WIRESHARK",
+                        "",
+                        `Capture file: ${filename}`,
+                        `Display filter: ${filter || "None"}`,
+                        "",
+                        "No packets matched the display filter."
+                    ].join("\n");
+                }
+
+                const output = [
+                    "SIMULATED WIRESHARK PACKET ANALYSIS",
                     "",
-                    `Reading from: ${filename}`,
+                    `Capture file: ${filename}`,
+                    `Display filter: ${filter || "None"}`,
                     "",
-                    "No.   Source          Destination       Protocol   Port",
-                    `1     ${source.padEnd(15)} ${destination.padEnd(16)} ${protocol.padEnd(10)} ${port}`,
+                    "No.  Time                 Source          Destination     Protocol  Length  Info"
+                ];
+
+                for (const packet of filteredPackets) {
+                    output.push(
+                        `${String(packet.number).padEnd(4)} ` +
+                        `${String(packet.time).padEnd(20)} ` +
+                        `${String(packet.source).padEnd(15)} ` +
+                        `${String(packet.destination).padEnd(15)} ` +
+                        `${String(packet.protocol).padEnd(9)} ` +
+                        `${String(packet.length).padEnd(7)} ` +
+                        `${packet.info || ""}`
+                    );
+                }
+
+                output.push(
                     "",
-                    `Observed traffic: ${traffic}`,
-                    "",
-                    filter
-                        ? `Display filter: ${filter}`
-                        : "Display filter: None",
-                    "",
-                    "Packet analysis complete."
-                ].join("\n");
+                    `${filteredPackets.length} packet(s) displayed.`,
+                    "All packet data is simulated."
+                );
+
+                return output.join("\n");
             }
+
 
 
             

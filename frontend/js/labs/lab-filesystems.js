@@ -199,7 +199,59 @@ Traffic: 500MB outbound
     }
   ]
 }
-`
+`,
+
+"packets.json": `
+{
+  "packets": [
+    {
+      "number": 1,
+      "time": "2026-05-07 01:14:02.100",
+      "source": "192.168.1.10",
+      "destination": "203.0.113.5",
+      "protocol": "TCP",
+      "sourcePort": 51120,
+      "destinationPort": 443,
+      "length": 1460,
+      "info": "TLS application data"
+    },
+    {
+      "number": 2,
+      "time": "2026-05-07 01:14:02.250",
+      "source": "192.168.1.10",
+      "destination": "203.0.113.5",
+      "protocol": "TCP",
+      "sourcePort": 51121,
+      "destinationPort": 443,
+      "length": 1460,
+      "info": "TLS application data"
+    },
+    {
+      "number": 3,
+      "time": "2026-05-07 01:14:03.100",
+      "source": "192.168.1.10",
+      "destination": "8.8.8.8",
+      "protocol": "UDP",
+      "sourcePort": 53000,
+      "destinationPort": 53,
+      "length": 78,
+      "info": "DNS query"
+    },
+    {
+      "number": 4,
+      "time": "2026-05-07 01:14:04.500",
+      "source": "192.168.1.10",
+      "destination": "203.0.113.5",
+      "protocol": "TCP",
+      "sourcePort": 51122,
+      "destinationPort": 443,
+      "length": 1460,
+      "info": "TLS application data"
+    }
+  ]
+}
+`,
+
         }
     }
 },
