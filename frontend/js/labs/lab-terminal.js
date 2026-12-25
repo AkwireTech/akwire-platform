@@ -498,6 +498,156 @@ export class TerminalEngine {
 
 
 
+            case "investigate": {
+                const action = params[0] || "all";
+
+                const readFile = filename => {
+                    const content = this.vfs.cat(filename);
+
+                    return content.startsWith("cat:")
+                        ? ""
+                        : content;
+                };
+
+                const traffic = readFile("traffic.log");
+                const dns = readFile("dns.log");
+                const networkContent = readFile("network.json");
+                const packetContent = readFile("packets.json");
+
+                let network = { hosts: [] };
+                let packets = [];
+
+                try {
+                    if (networkContent) {
+                        network = JSON.parse(networkContent);
+                    }
+
+                    if (packetContent) {
+                        const parsed = JSON.parse(packetContent);
+                        packets = Array.isArray(parsed.packets)
+                            ? parsed.packets
+                            : [];
+                    }
+                } catch {
+                    return "Investigation error: Invalid network or packet evidence.";
+                }
+
+                const destinationMatch = traffic.match(
+                    /\b(?:\d{1,3}\.){3}\d{1,3}\s*->\s*((?:\d{1,3}\.){3}\d{1,3})/
+                );
+
+                const sourceMatch = traffic.match(
+                    /((?:\d{1,3}\.){3}\d{1,3})\s*->/
+                );
+
+                const sourceIP = sourceMatch ? sourceMatch[1] : "Unknown";
+                const destinationIP = destinationMatch
+                    ? destinationMatch[1]
+                    : "Unknown";
+
+                const transferMatch = traffic.match(
+                    /DATA TRANSFER:\s*([^\n]+)/i
+                );
+
+                const suspiciousDomain = dns.match(
+                    /Query:\s*(\S+)/i
+                );
+
+                const domains = dns.match(
+                    /Query:\s*(\S+)/gi
+                ) || [];
+
+                const suspiciousDomains = domains
+                    .map(entry => entry.replace(/^Query:\s*/i, ""))
+                    .filter(domain =>
+                        /malicious|suspicious|phishing/i.test(domain)
+                    );
+
+                const packetCount = packets.length;
+
+                const outboundPackets = packets.filter(packet =>
+                    packet.source === sourceIP &&
+                    packet.destination === destinationIP
+                );
+
+                const protocols = [
+                    ...new Set(outboundPackets.map(packet => packet.protocol))
+                ];
+
+                const destinationPorts = [
+                    ...new Set(outboundPackets.map(packet =>
+                        packet.destinationPort
+                    ).filter(Boolean))
+                ];
+
+                const networkHost = network.hosts.find(host =>
+                    host.ip === destinationIP
+                );
+
+                if (action === "network") {
+                    return [
+                        "NETWORK INVESTIGATION",
+                        "",
+                        `Source IP: ${sourceIP}`,
+                        `Destination IP: ${destinationIP}`,
+                        `Destination hostname: ${networkHost?.hostname || "Not configured"}`,
+                        `Observed protocols: ${protocols.join(", ") || "Unknown"}`,
+                        `Destination ports: ${destinationPorts.join(", ") || "Unknown"}`,
+                        "",
+                        "Source: traffic.log, network.json and packets.json"
+                    ].join("\n");
+                }
+
+                if (action === "dns") {
+                    return [
+                        "DNS INVESTIGATION",
+                        "",
+                        `DNS queries found: ${domains.length}`,
+                        `Potentially suspicious domains: ${suspiciousDomains.length}`,
+                        "",
+                        ...suspiciousDomains.map(domain => `Flagged: ${domain}`),
+                        "",
+                        "Source: dns.log"
+                    ].join("\n");
+                }
+
+                if (action !== "all") {
+                    return "Usage: investigate [all|network|dns]";
+                }
+
+                return [
+                    "AKWIRE INTEGRATED INVESTIGATION REPORT",
+                    "",
+                    "1. NETWORK EVIDENCE",
+                    `Source IP: ${sourceIP}`,
+                    `Destination IP: ${destinationIP}`,
+                    `Destination hostname: ${networkHost?.hostname || "Not configured"}`,
+                    `Observed protocols: ${protocols.join(", ") || "Unknown"}`,
+                    `Destination ports: ${destinationPorts.join(", ") || "Unknown"}`,
+                    "",
+                    "2. PACKET ANALYSIS",
+                    `Packets available: ${packetCount}`,
+                    `Matching outbound packets: ${outboundPackets.length}`,
+                    `Observed transfer: ${transferMatch ? transferMatch[1].trim() : "Not available"}`,
+                    "",
+                    "3. DNS ANALYSIS",
+                    `DNS queries found: ${domains.length}`,
+                    `Potentially suspicious domains: ${suspiciousDomains.join(", ") || "None identified"}`,
+                    "",
+                    "4. INVESTIGATION ASSESSMENT",
+                    outboundPackets.length && suspiciousDomains.length
+                        ? "Network and DNS evidence indicate suspicious activity requiring further investigation."
+                        : outboundPackets.length
+                            ? "Outbound traffic was identified. Additional evidence is required to establish malicious activity."
+                            : "Insufficient evidence to establish suspicious network activity.",
+                    "",
+                    "Report generated from simulated lab evidence."
+                ].join("\n");
+            }
+
+
+
+
             
             case "siem": {
                 const action = params[0];
