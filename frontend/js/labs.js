@@ -36,6 +36,12 @@ const network = new NetworkMap();
 
 let terminalEngine = null;
 
+// ===================================
+// EVIDENCE COLLECTION STATE
+// ===================================
+
+let collectedEvidence = [];
+
 
 // ==============================
 // SYSTEM CLOCK
@@ -503,6 +509,101 @@ function loadLab(labID) {
     missionProgress = 0;
 
     updateMissionProgress();
+
+    // Reset evidence when switching missions.
+    collectedEvidence = [];
+
+    renderEvidence();
+
+}
+
+
+// ===================================
+// EVIDENCE COLLECTION
+// ===================================
+
+function renderEvidence() {
+
+    const container = document.getElementById("evidence-list");
+
+    if (!container) return;
+
+    if (collectedEvidence.length === 0) {
+
+        container.innerHTML = `
+            <p class="coming-soon">
+                No evidence collected yet.
+            </p>
+        `;
+
+        return;
+    }
+
+    container.innerHTML = collectedEvidence.map((item, index) => `
+
+        <div class="evidence-item">
+
+            <strong>Evidence ${index + 1}</strong>
+
+            <p><strong>Type:</strong> ${escapeHtml(item.type)}</p>
+
+            <p><strong>Finding:</strong> ${escapeHtml(item.value)}</p>
+
+            <p><strong>Notes:</strong> ${escapeHtml(item.notes)}</p>
+
+        </div>
+
+    `).join("");
+
+}
+
+
+// ===================================
+// ADD EVIDENCE
+// ===================================
+
+function addEvidence(event) {
+
+    event.preventDefault();
+
+    const type = document.getElementById("evidence-type");
+    const value = document.getElementById("evidence-value");
+    const notes = document.getElementById("evidence-notes");
+
+    if (!type || !value || !notes) return;
+
+    if (!type.value || !value.value.trim() || !notes.value.trim()) {
+        return;
+    }
+
+    collectedEvidence.push({
+
+        type: type.value,
+
+        value: value.value.trim(),
+
+        notes: notes.value.trim(),
+
+        timestamp: new Date().toISOString()
+
+    });
+
+    renderEvidence();
+
+    document.getElementById("evidence-form").reset();
+
+}
+
+
+// ===================================
+// EVIDENCE FORM INITIALIZATION
+// ===================================
+
+const evidenceForm = document.getElementById("evidence-form");
+
+if (evidenceForm) {
+
+    evidenceForm.addEventListener("submit", addEvidence);
 
 }
 

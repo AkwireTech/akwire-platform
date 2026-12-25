@@ -58,6 +58,75 @@
             <p id="objective-text"></p>
 
         </section>
+        
+
+        <!-- EVIDENCE COLLECTION -->
+
+        <section class="panel-card evidence-panel">
+
+            <h3>Evidence Collection</h3>
+
+            <p class="evidence-description">
+                Record important findings discovered during your investigation.
+            </p>
+
+            <form id="evidence-form">
+
+                <label for="evidence-type">Evidence Type</label>
+
+                <select id="evidence-type" required>
+                    <option value="">Select evidence type</option>
+                    <option value="IP Address">IP Address</option>
+                    <option value="Domain">Domain</option>
+                    <option value="Port">Port</option>
+                    <option value="Protocol">Protocol</option>
+                    <option value="File">File</option>
+                    <option value="Log Entry">Log Entry</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label for="evidence-value">Evidence</label>
+
+                <input
+                    type="text"
+                    id="evidence-value"
+                    placeholder="Example: 203.0.113.5"
+                    required
+                >
+
+                <label for="evidence-notes">Investigation Notes</label>
+
+                <textarea
+                    id="evidence-notes"
+                    placeholder="Explain why this evidence is important..."
+                    rows="3"
+                    required
+                ></textarea>
+
+                <button type="submit" class="btn-secondary">
+                    Add Evidence
+                </button>
+
+            </form>
+
+            <div id="evidence-list">
+
+                <p class="coming-soon">
+                    No evidence collected yet.
+                </p>
+
+            </div>
+
+            <button
+                type="button"
+                id="generate-incident-report"
+                class="btn-secondary">
+                Generate Incident Report
+            </button>
+
+            <div id="incident-report"></div>
+
+        </section>
 
         <section class="panel-card">
 
