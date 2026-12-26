@@ -498,6 +498,116 @@ router.post("/complete", protect, async (req, res) => {
 });
 
 
+
+// ==========================================
+// STUDENT EVIDENCE COLLECTION
+// ==========================================
+
+const allowedEvidenceTypes = [
+    "IP Address",
+    "Domain",
+    "Port",
+    "Protocol",
+    "File",
+    "Log Entry",
+    "Other"
+];
+
+
+// Retrieve evidence for the authenticated student and lab.
+router.get("/:labId/evidence", protect, async (req, res) => {
+    try {
+        const { labId } = req.params;
+
+        const progress = await LabProgress.findOne({
+            userId: req.user._id,
+            labId
+        }).select("evidence status");
+
+        if (!progress || progress.status === "locked") {
+            return res.status(403).json({
+                message: "This lab is locked or unavailable."
+            });
+        }
+
+        return res.json({
+            success: true,
+            evidence: progress.evidence || []
+        });
+
+    } catch (error) {
+        console.error("Evidence retrieval failed:", error);
+
+        return res.status(500).json({
+            message: "Unable to retrieve investigation evidence."
+        });
+    }
+});
+
+
+// Save evidence for the authenticated student and lab.
+router.post("/:labId/evidence", protect, async (req, res) => {
+    try {
+        const { labId } = req.params;
+        const { type, value, notes } = req.body;
+
+        if (
+            typeof type !== "string" ||
+            !allowedEvidenceTypes.includes(type) ||
+            typeof value !== "string" ||
+            !value.trim() ||
+            value.trim().length > 500 ||
+            typeof notes !== "string" ||
+            !notes.trim() ||
+            notes.trim().length > 2000
+        ) {
+            return res.status(400).json({
+                message: "Valid evidence type, finding, and notes are required."
+            });
+        }
+
+        const progress = await LabProgress.findOne({
+            userId: req.user._id,
+            labId
+        });
+
+        if (!progress || progress.status === "locked") {
+            return res.status(403).json({
+                message: "This lab is locked or unavailable."
+            });
+        }
+
+        if ((progress.evidence || []).length >= 100) {
+            return res.status(400).json({
+                message: "Maximum evidence limit reached for this lab."
+            });
+        }
+
+        progress.evidence.push({
+            type,
+            value: value.trim(),
+            notes: notes.trim(),
+            collectedAt: new Date()
+        });
+
+        await progress.save();
+
+        return res.status(201).json({
+            success: true,
+            message: "Evidence saved successfully.",
+            evidence: progress.evidence
+        });
+
+    } catch (error) {
+        console.error("Evidence saving failed:", error);
+
+        return res.status(500).json({
+            message: "Unable to save investigation evidence."
+        });
+    }
+});
+
+
 /* ============================
    EXISTING ROUTES (UNCHANGED)
 ============================ */

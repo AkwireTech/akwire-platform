@@ -64,6 +64,48 @@ const labProgressSchema = new mongoose.Schema(
         min: 0
     },
 
+
+    evidence: {
+        type: [
+            {
+                type: {
+                    type: String,
+                    enum: [
+                        "IP Address",
+                        "Domain",
+                        "Port",
+                        "Protocol",
+                        "File",
+                        "Log Entry",
+                        "Other"
+                    ],
+                    required: true
+                },
+
+                value: {
+                    type: String,
+                    required: true,
+                    trim: true,
+                    maxlength: 500
+                },
+
+                notes: {
+                    type: String,
+                    required: true,
+                    trim: true,
+                    maxlength: 2000
+                },
+
+                collectedAt: {
+                    type: Date,
+                    default: Date.now
+                }
+            }
+        ],
+        default: []
+    },
+
+
     startedAt: {
       type: Date,
       default: null
