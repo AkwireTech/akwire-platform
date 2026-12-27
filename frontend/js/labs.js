@@ -572,6 +572,15 @@ function renderEvidence() {
 // ===================================
 
 
+
+const EVIDENCE_API_URL =
+    "https://akwire-api.onrender.com/api/labs";
+
+    
+// ===================================
+// SAVE EVIDENCE
+// ===================================
+
 async function addEvidence(event) {
 
     event.preventDefault();
@@ -597,7 +606,7 @@ async function addEvidence(event) {
     try {
 
         const response = await fetch(
-            `${API_URL}/${encodeURIComponent(currentLabID)}/evidence`,
+            `${EVIDENCE_API_URL}/${encodeURIComponent(currentLabID)}/evidence`,
             {
                 method: "POST",
                 credentials: "include",
@@ -643,6 +652,9 @@ async function addEvidence(event) {
 }
 
 
+// ===================================
+// LOAD SAVED EVIDENCE
+// ===================================
 
 async function loadEvidence(labID) {
 
@@ -654,7 +666,7 @@ async function loadEvidence(labID) {
     try {
 
         const response = await fetch(
-            `${API_URL}/${encodeURIComponent(labID)}/evidence`,
+            `${EVIDENCE_API_URL}/${encodeURIComponent(labID)}/evidence`,
             {
                 credentials: "include"
             }
