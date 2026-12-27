@@ -355,6 +355,8 @@ function loadLab(labID) {
 
     currentLabID = labID;
 
+    loadEvidence(labID);
+
     const terminalBody = document.getElementById("lab-terminal");
 
     if (terminalBody) {
@@ -510,11 +512,6 @@ function loadLab(labID) {
 
     updateMissionProgress();
 
-    // Reset evidence when switching missions.
-    collectedEvidence = [];
-
-    renderEvidence();
-
 }
 
 
@@ -574,7 +571,8 @@ function renderEvidence() {
 // ADD EVIDENCE
 // ===================================
 
-function addEvidence(event) {
+
+async function addEvidence(event) {
 
     event.preventDefault();
 
@@ -582,29 +580,115 @@ function addEvidence(event) {
     const value = document.getElementById("evidence-value");
     const notes = document.getElementById("evidence-notes");
 
-    if (!type || !value || !notes) return;
+    if (!type || !value || !notes || !currentLabID) return;
 
     if (!type.value || !value.value.trim() || !notes.value.trim()) {
         return;
     }
 
-    collectedEvidence.push({
+    const submitButton = event.submitter ||
+        document.querySelector("#evidence-form button[type='submit']");
 
-        type: type.value,
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "SAVING...";
+    }
 
-        value: value.value.trim(),
+    try {
 
-        notes: notes.value.trim(),
+        const response = await fetch(
+            `${API_URL}/${encodeURIComponent(currentLabID)}/evidence`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    type: type.value,
+                    value: value.value.trim(),
+                    notes: notes.value.trim()
+                })
+            }
+        );
 
-        timestamp: new Date().toISOString()
+        const result = await response.json();
 
-    });
+        if (!response.ok) {
+            throw new Error(
+                result.message || "Unable to save evidence."
+            );
+        }
 
+        collectedEvidence = result.evidence || [];
+
+        renderEvidence();
+
+        document.getElementById("evidence-form").reset();
+
+    } catch (error) {
+
+        console.error("Evidence save failed:", error);
+
+        alert(error.message || "Unable to save evidence.");
+
+    } finally {
+
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = "Add Evidence";
+        }
+
+    }
+}
+
+
+
+async function loadEvidence(labID) {
+
+    collectedEvidence = [];
     renderEvidence();
 
-    document.getElementById("evidence-form").reset();
+    if (!labID) return;
 
+    try {
+
+        const response = await fetch(
+            `${API_URL}/${encodeURIComponent(labID)}/evidence`,
+            {
+                credentials: "include"
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || "Unable to load evidence."
+            );
+        }
+
+        if (currentLabID !== labID) return;
+
+        collectedEvidence = Array.isArray(result.evidence)
+            ? result.evidence
+            : [];
+
+        renderEvidence();
+
+    } catch (error) {
+
+        console.error("Evidence retrieval failed:", error);
+
+        const container = document.getElementById("evidence-list");
+
+        if (container) {
+            container.textContent = "Unable to load saved evidence.";
+        }
+
+    }
 }
+
 
 
 // ===================================
