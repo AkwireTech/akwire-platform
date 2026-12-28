@@ -105,6 +105,39 @@ const labProgressSchema = new mongoose.Schema(
         default: []
     },
 
+    evidence: {
+    // Your existing evidence schema
+},
+
+    reports: {
+        type: [
+            {
+                title: {
+                    type: String,
+                    required: true,
+                    maxlength: 200
+                },
+
+                content: {
+                    type: String,
+                    required: true,
+                    maxlength: 50000
+                },
+
+                generatedAt: {
+                    type: Date,
+                    default: Date.now
+                }
+            }
+        ],
+        default: []
+    },
+
+    startedAt: {
+        type: Date,
+        default: null
+    },
+
 
     startedAt: {
       type: Date,

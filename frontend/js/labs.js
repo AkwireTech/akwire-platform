@@ -1009,7 +1009,6 @@ function generateIncidentReport() {
 }
 
 
-
 // ==============================
 // TASK COMPLETION
 // ==============================
