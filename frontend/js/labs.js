@@ -531,6 +531,7 @@ function escapeHtml(value) {
 // EVIDENCE COLLECTION
 // ===================================
 
+
 function renderEvidence() {
 
     const container = document.getElementById("evidence-list");
@@ -560,11 +561,153 @@ function renderEvidence() {
 
             <p><strong>Notes:</strong> ${escapeHtml(item.notes)}</p>
 
+            <div class="evidence-actions">
+
+                <button
+                    type="button"
+                    class="btn-secondary edit-evidence-btn"
+                    data-evidence-id="${escapeHtml(item._id)}">
+                    Edit
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-secondary delete-evidence-btn"
+                    data-evidence-id="${escapeHtml(item._id)}">
+                    Delete
+                </button>
+
+            </div>
+
         </div>
 
     `).join("");
 
 }
+
+
+
+// ===================================
+// EDIT EVIDENCE
+// ===================================
+
+async function editEvidence(evidenceId) {
+
+    const item = collectedEvidence.find(
+        evidence => evidence._id === evidenceId
+    );
+
+    if (!item) return;
+
+    const type = prompt("Evidence Type:", item.type);
+    if (type === null) return;
+
+    const value = prompt("Evidence Finding:", item.value);
+    if (value === null) return;
+
+    const notes = prompt("Investigation Notes:", item.notes);
+    if (notes === null) return;
+
+    try {
+
+        const response = await fetch(
+            `${EVIDENCE_API_URL}/${encodeURIComponent(currentLabID)}/evidence/${encodeURIComponent(evidenceId)}`,
+            {
+                method: "PUT",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    type,
+                    value,
+                    notes
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Unable to update evidence.");
+        }
+
+        collectedEvidence = result.evidence || [];
+
+        renderEvidence();
+
+    } catch (error) {
+
+        console.error("Evidence update failed:", error);
+        alert(error.message);
+
+    }
+
+}
+
+
+// ===================================
+// DELETE EVIDENCE
+// ===================================
+
+async function deleteEvidence(evidenceId) {
+
+    const confirmed = confirm(
+        "Are you sure you want to delete this evidence?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+
+        const response = await fetch(
+            `${EVIDENCE_API_URL}/${encodeURIComponent(currentLabID)}/evidence/${encodeURIComponent(evidenceId)}`,
+            {
+                method: "DELETE",
+                credentials: "include"
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Unable to delete evidence.");
+        }
+
+        collectedEvidence = result.evidence || [];
+
+        renderEvidence();
+
+    } catch (error) {
+
+        console.error("Evidence deletion failed:", error);
+        alert(error.message);
+
+    }
+
+}
+
+
+// ===================================
+// EVIDENCE BUTTON EVENTS
+// ===================================
+
+document.getElementById("evidence-list")
+    ?.addEventListener("click", event => {
+
+        const editButton = event.target.closest(".edit-evidence-btn");
+        const deleteButton = event.target.closest(".delete-evidence-btn");
+
+        if (editButton) {
+            editEvidence(editButton.dataset.evidenceId);
+        }
+
+        if (deleteButton) {
+            deleteEvidence(deleteButton.dataset.evidenceId);
+        }
+
+    });
+
 
 
 // ===================================
@@ -576,7 +719,7 @@ function renderEvidence() {
 const EVIDENCE_API_URL =
     "https://akwire-api.onrender.com/api/labs";
 
-    
+
 // ===================================
 // SAVE EVIDENCE
 // ===================================
