@@ -608,6 +608,120 @@ router.post("/:labId/evidence", protect, async (req, res) => {
 });
 
 
+
+// ==========================================
+// EDIT AN EVIDENCE RECORD
+// ==========================================
+
+router.put("/:labId/evidence/:evidenceId", protect, async (req, res) => {
+    try {
+        const { labId, evidenceId } = req.params;
+        const { type, value, notes } = req.body;
+
+        if (
+            typeof type !== "string" ||
+            !allowedEvidenceTypes.includes(type) ||
+            typeof value !== "string" ||
+            !value.trim() ||
+            value.trim().length > 500 ||
+            typeof notes !== "string" ||
+            !notes.trim() ||
+            notes.trim().length > 2000
+        ) {
+            return res.status(400).json({
+                message: "Valid evidence type, finding, and notes are required."
+            });
+        }
+
+        const progress = await LabProgress.findOne({
+            userId: req.user._id,
+            labId
+        });
+
+        if (!progress || progress.status === "locked") {
+            return res.status(403).json({
+                message: "This lab is locked or unavailable."
+            });
+        }
+
+        const evidenceItem = progress.evidence.id(evidenceId);
+
+        if (!evidenceItem) {
+            return res.status(404).json({
+                message: "Evidence record not found."
+            });
+        }
+
+        evidenceItem.type = type;
+        evidenceItem.value = value.trim();
+        evidenceItem.notes = notes.trim();
+
+        await progress.save();
+
+        return res.json({
+            success: true,
+            message: "Evidence updated successfully.",
+            evidence: progress.evidence
+        });
+
+    } catch (error) {
+        console.error("Evidence update failed:", error);
+
+        return res.status(500).json({
+            message: "Unable to update evidence."
+        });
+    }
+});
+
+
+// ==========================================
+// DELETE AN EVIDENCE RECORD
+// ==========================================
+
+router.delete("/:labId/evidence/:evidenceId", protect, async (req, res) => {
+    try {
+        const { labId, evidenceId } = req.params;
+
+        const progress = await LabProgress.findOne({
+            userId: req.user._id,
+            labId
+        });
+
+        if (!progress || progress.status === "locked") {
+            return res.status(403).json({
+                message: "This lab is locked or unavailable."
+            });
+        }
+
+        const evidenceItem = progress.evidence.id(evidenceId);
+
+        if (!evidenceItem) {
+            return res.status(404).json({
+                message: "Evidence record not found."
+            });
+        }
+
+        evidenceItem.deleteOne();
+
+        await progress.save();
+
+        return res.json({
+            success: true,
+            message: "Evidence deleted successfully.",
+            evidence: progress.evidence
+        });
+
+    } catch (error) {
+        console.error("Evidence deletion failed:", error);
+
+        return res.status(500).json({
+            message: "Unable to delete evidence."
+        });
+    }
+});
+
+
+
 /* ============================
    EXISTING ROUTES (UNCHANGED)
 ============================ */
