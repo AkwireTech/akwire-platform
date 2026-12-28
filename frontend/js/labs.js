@@ -874,7 +874,8 @@ if (reportButton) {
 // INCIDENT REPORT GENERATOR
 // ===================================
 
-function generateIncidentReport() {
+
+async function generateIncidentReport() {
 
     const reportContainer =
         document.getElementById("incident-report");
@@ -891,21 +892,8 @@ function generateIncidentReport() {
 
     const reportDate = new Date().toLocaleString();
 
-    const evidenceDetails = collectedEvidence.map((item, index) => `
-        <div class="report-evidence">
-
-            <h4>Evidence ${index + 1}</h4>
-
-            <p><strong>Type:</strong> ${escapeHtml(item.type)}</p>
-
-            <p><strong>Finding:</strong> ${escapeHtml(item.value)}</p>
-
-            <p><strong>Investigation Notes:</strong></p>
-
-            <p>${escapeHtml(item.notes)}</p>
-
-        </div>
-    `).join("");
+    const reportTitle =
+        `${lab?.title || currentLabID} - Incident Report`;
 
     const reportText = [
         "AKWIRE CYBER RANGE",
@@ -929,6 +917,22 @@ function generateIncidentReport() {
         "",
         "END OF REPORT"
     ].join("\n");
+
+    const evidenceDetails = collectedEvidence.map((item, index) => `
+        <div class="report-evidence">
+
+            <h4>Evidence ${index + 1}</h4>
+
+            <p><strong>Type:</strong> ${escapeHtml(item.type)}</p>
+
+            <p><strong>Finding:</strong> ${escapeHtml(item.value)}</p>
+
+            <p><strong>Investigation Notes:</strong></p>
+
+            <p>${escapeHtml(item.notes)}</p>
+
+        </div>
+    `).join("");
 
     reportContainer.innerHTML = `
         <div class="incident-report-content">
@@ -971,16 +975,75 @@ function generateIncidentReport() {
 
             <button
                 type="button"
+                id="save-incident-report"
+                class="btn-secondary">
+                Save Report
+            </button>
+
+            <button
+                type="button"
                 id="copy-incident-report"
                 class="btn-secondary">
-
                 Copy Report
-
             </button>
 
         </div>
     `;
 
+    // SAVE REPORT TO MONGODB
+    const saveButton =
+        document.getElementById("save-incident-report");
+
+    if (saveButton) {
+
+        saveButton.addEventListener("click", async () => {
+
+            saveButton.disabled = true;
+            saveButton.textContent = "SAVING...";
+
+            try {
+
+                const response = await fetch(
+                    `${EVIDENCE_API_URL}/${encodeURIComponent(currentLabID)}/reports`,
+                    {
+                        method: "POST",
+                        credentials: "include",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            title: reportTitle,
+                            content: reportText
+                        })
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Unable to save report."
+                    );
+                }
+
+                saveButton.textContent = "Report Saved!";
+
+            } catch (error) {
+
+                console.error("Report saving failed:", error);
+
+                alert(error.message || "Unable to save report.");
+
+                saveButton.disabled = false;
+                saveButton.textContent = "Save Report";
+
+            }
+
+        });
+
+    }
+
+    // COPY REPORT
     const copyButton =
         document.getElementById("copy-incident-report");
 
@@ -1007,6 +1070,7 @@ function generateIncidentReport() {
     }
 
 }
+
 
 
 // ==============================
