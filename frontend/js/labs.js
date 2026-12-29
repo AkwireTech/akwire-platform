@@ -243,6 +243,8 @@ console.log("Task Questions:", data.tasks?.map(task => task.question));
     // Render the lab after it has been loaded
     loadLab(labID);
 
+    loadSavedReports(labID);
+
 // ------------------------------
 // Initialize Lab Modules
 // ------------------------------
@@ -1069,6 +1071,116 @@ async function generateIncidentReport() {
 
     }
 
+}
+
+
+
+// ===================================
+// LOAD SAVED INCIDENT REPORTS
+// ===================================
+
+async function loadSavedReports(labID) {
+
+    const container =
+        document.getElementById("incident-report");
+
+    if (!container || !labID) return;
+
+    try {
+
+        const response = await fetch(
+            `${EVIDENCE_API_URL}/${encodeURIComponent(labID)}/reports`,
+            {
+                credentials: "include"
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || "Unable to load saved reports."
+            );
+        }
+
+        if (currentLabID !== labID) return;
+
+        const reports = Array.isArray(result.reports)
+            ? result.reports
+            : [];
+
+        if (reports.length === 0) {
+            container.textContent = "No saved incident reports yet.";
+            return;
+        }
+
+        container.innerHTML = `
+            <h3>Saved Incident Reports</h3>
+
+            ${reports.map((report, index) => `
+                <div class="evidence-item">
+
+                    <strong>${escapeHtml(report.title)}</strong>
+
+                    <p>
+                        Generated:
+                        ${escapeHtml(
+                            new Date(report.generatedAt).toLocaleString()
+                        )}
+                    </p>
+
+                    <button
+                        type="button"
+                        class="btn-secondary view-saved-report"
+                        data-report-id="${escapeHtml(report._id)}">
+                        View Report
+                    </button>
+
+                </div>
+            `).join("")}
+        `;
+
+        container.querySelectorAll(".view-saved-report")
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    const report = reports.find(
+                        item => item._id === button.dataset.reportId
+                    );
+
+                    if (!report) return;
+
+                    container.innerHTML = `
+                        <h3>${escapeHtml(report.title)}</h3>
+
+                        <pre class="saved-report-content">${escapeHtml(report.content)}</pre>
+
+                        <button
+                            type="button"
+                            id="back-to-saved-reports"
+                            class="btn-secondary">
+                            Back to Reports
+                        </button>
+                    `;
+
+                    document.getElementById("back-to-saved-reports")
+                        ?.addEventListener("click", () => {
+                            loadSavedReports(labID);
+                        });
+
+                });
+
+            });
+
+    } catch (error) {
+
+        console.error("Saved report retrieval failed:", error);
+
+        container.textContent =
+            "Unable to retrieve saved incident reports.";
+
+    }
 }
 
 
