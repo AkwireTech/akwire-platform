@@ -722,6 +722,98 @@ router.delete("/:labId/evidence/:evidenceId", protect, async (req, res) => {
 
 
 
+// ==========================================
+// PERSISTENT INCIDENT REPORTS
+// ==========================================
+
+// Retrieve saved incident reports.
+router.get("/:labId/reports", protect, async (req, res) => {
+    try {
+        const progress = await LabProgress.findOne({
+            userId: req.user._id,
+            labId: req.params.labId
+        }).select("reports status");
+
+        if (!progress || progress.status === "locked") {
+            return res.status(403).json({
+                message: "This lab is locked or unavailable."
+            });
+        }
+
+        return res.json({
+            success: true,
+            reports: progress.reports || []
+        });
+
+    } catch (error) {
+        console.error("Report retrieval failed:", error);
+
+        return res.status(500).json({
+            message: "Unable to retrieve incident reports."
+        });
+    }
+});
+
+
+// Save a generated incident report.
+router.post("/:labId/reports", protect, async (req, res) => {
+    try {
+        const { title, content } = req.body;
+
+        if (
+            typeof title !== "string" ||
+            !title.trim() ||
+            title.trim().length > 200 ||
+            typeof content !== "string" ||
+            !content.trim() ||
+            content.length > 50000
+        ) {
+            return res.status(400).json({
+                message: "A valid report title and content are required."
+            });
+        }
+
+        const progress = await LabProgress.findOne({
+            userId: req.user._id,
+            labId: req.params.labId
+        });
+
+        if (!progress || progress.status === "locked") {
+            return res.status(403).json({
+                message: "This lab is locked or unavailable."
+            });
+        }
+
+        if ((progress.reports || []).length >= 100) {
+            return res.status(400).json({
+                message: "Maximum saved report limit reached."
+            });
+        }
+
+        progress.reports.push({
+            title: title.trim(),
+            content: content.trim(),
+            generatedAt: new Date()
+        });
+
+        await progress.save();
+
+        return res.status(201).json({
+            success: true,
+            message: "Incident report saved successfully.",
+            reports: progress.reports
+        });
+
+    } catch (error) {
+        console.error("Report saving failed:", error);
+
+        return res.status(500).json({
+            message: "Unable to save incident report."
+        });
+    }
+});
+
+
 /* ============================
    EXISTING ROUTES (UNCHANGED)
 ============================ */
