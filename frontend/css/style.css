@@ -6962,3 +6962,34 @@ opacity:1;
     color:#475569;
     line-height:1.65;
 }
+
+
+
+/* =====================================
+   SAVED INCIDENT REPORT DISPLAY
+===================================== */
+
+.saved-report-content {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+
+    overflow-x: hidden;
+
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.6;
+
+    padding: 12px;
+    margin: 12px 0;
+
+    background: #0b1220;
+    border: 1px solid #263449;
+    border-radius: 8px;
+    color: #e2e8f0;
+}
