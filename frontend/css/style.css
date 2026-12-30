@@ -7114,3 +7114,96 @@ opacity:1;
     }
 
 }
+
+
+/* =====================================
+   INVESTIGATION WORKSPACE POPUP
+===================================== */
+
+.investigation-workspace-modal {
+    display: none !important;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(0, 0, 0, 0.80);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.investigation-workspace-modal.active {
+    display: flex !important;
+}
+
+.investigation-workspace-window {
+    width: 100%;
+    max-width: 900px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: #172033;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 25px;
+    color: #ffffff;
+    box-sizing: border-box;
+}
+
+.investigation-workspace-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+}
+
+.investigation-workspace-header h2 {
+    margin: 0 0 6px;
+}
+
+.investigation-workspace-header p {
+    margin: 0;
+    color: #94a3b8;
+}
+
+.workspace-close-btn {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 30px;
+    cursor: pointer;
+}
+
+.workspace-section {
+    margin-bottom: 30px;
+}
+
+.workspace-section h3 {
+    margin-bottom: 15px;
+}
+
+.workspace-section form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.workspace-section input,
+.workspace-section select,
+.workspace-section textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+    .investigation-workspace-modal {
+        padding: 10px;
+    }
+
+    .investigation-workspace-window {
+        padding: 16px;
+        max-height: 95vh;
+    }
+}
