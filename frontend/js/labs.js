@@ -998,10 +998,20 @@ async function generateIncidentReport() {
 
     if (saveButton) {
 
+    
         saveButton.addEventListener("click", async () => {
+
+            if (
+                saveButton.disabled ||
+                saveButton.dataset.saving === "true" ||
+                saveButton.dataset.saved === "true"
+            ) {
+                return;
+            }
 
             saveButton.disabled = true;
             saveButton.textContent = "SAVING...";
+            saveButton.dataset.saving = "true";
 
             try {
 
@@ -1029,6 +1039,7 @@ async function generateIncidentReport() {
                 }
 
                 saveButton.textContent = "Report Saved!";
+                saveButton.dataset.saved = "true";
 
             } catch (error) {
 
@@ -1039,9 +1050,14 @@ async function generateIncidentReport() {
                 saveButton.disabled = false;
                 saveButton.textContent = "Save Report";
 
+            } finally {
+
+                saveButton.dataset.saving = "false";
+
             }
 
         });
+
 
     }
 
