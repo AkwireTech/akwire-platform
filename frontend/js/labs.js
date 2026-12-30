@@ -871,6 +871,39 @@ if (reportButton) {
     );
 }
 
+// Investigation Workspace
+const workspaceModal = document.getElementById(
+    "investigation-workspace-modal"
+);
+
+const openWorkspaceButton = document.getElementById(
+    "open-investigation-workspace"
+);
+
+const closeWorkspaceButton = document.getElementById(
+    "close-investigation-workspace"
+);
+
+if (openWorkspaceButton && workspaceModal) {
+    openWorkspaceButton.addEventListener("click", () => {
+        workspaceModal.classList.add("active");
+    });
+}
+
+if (closeWorkspaceButton && workspaceModal) {
+    closeWorkspaceButton.addEventListener("click", () => {
+        workspaceModal.classList.remove("active");
+    });
+}
+
+if (workspaceModal) {
+    workspaceModal.addEventListener("click", (event) => {
+        if (event.target === workspaceModal) {
+            workspaceModal.classList.remove("active");
+        }
+    });
+}
+
 
 // ===================================
 // INCIDENT REPORT GENERATOR
