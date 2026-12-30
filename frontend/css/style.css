@@ -6993,3 +6993,124 @@ opacity:1;
     border-radius: 8px;
     color: #e2e8f0;
 }
+
+
+
+/* =====================================
+   AKWIRE INCIDENT REPORT VIEWER
+===================================== */
+
+.incident-report-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(5px);
+}
+
+.incident-report-window {
+    width: 100%;
+    max-width: 850px;
+    max-height: 90vh;
+
+    display: flex;
+    flex-direction: column;
+
+    background: #111827;
+    border: 1px solid #263449;
+    border-radius: 12px;
+
+    overflow: hidden;
+}
+
+.incident-report-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 15px;
+    padding: 15px 20px;
+
+    background: #0b1220;
+    border-bottom: 1px solid #263449;
+}
+
+.incident-report-toolbar h3 {
+    color: #38bdf8;
+    margin: 0;
+    font-size: 15px;
+}
+
+.incident-report-document {
+    padding: 30px;
+    overflow-y: auto;
+    background: #ffffff;
+    color: #1e293b;
+}
+
+.report-document-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.report-document-header h2 {
+    font-size: 22px;
+}
+
+.report-document-header h3 {
+    font-size: 17px;
+}
+
+.saved-report-content {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.8;
+
+    color: #1e293b;
+    background: transparent;
+
+    border: none;
+    padding: 0;
+    margin: 15px 0;
+}
+
+.incident-report-actions {
+    display: flex;
+    justify-content: flex-end;
+
+    padding: 15px 20px;
+
+    background: #0b1220;
+    border-top: 1px solid #263449;
+}
+
+@media (max-width: 600px) {
+
+    .incident-report-modal {
+        padding: 8px;
+    }
+
+    .incident-report-window {
+        max-height: 95vh;
+    }
+
+    .incident-report-document {
+        padding: 18px;
+    }
+
+}

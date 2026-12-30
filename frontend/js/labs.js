@@ -1095,6 +1095,7 @@ async function generateIncidentReport() {
 // LOAD SAVED INCIDENT REPORTS
 // ===================================
 
+
 async function loadSavedReports(labID) {
 
     const container =
@@ -1126,14 +1127,19 @@ async function loadSavedReports(labID) {
             : [];
 
         if (reports.length === 0) {
-            container.textContent = "No saved incident reports yet.";
+
+            container.innerHTML = `
+                <h3>Saved Incident Reports</h3>
+                <p>No saved incident reports yet.</p>
+            `;
+
             return;
         }
 
         container.innerHTML = `
             <h3>Saved Incident Reports</h3>
 
-            ${reports.map((report, index) => `
+            ${reports.map(report => `
                 <div class="evidence-item">
 
                     <strong>${escapeHtml(report.title)}</strong>
@@ -1149,7 +1155,9 @@ async function loadSavedReports(labID) {
                         type="button"
                         class="btn-secondary view-saved-report"
                         data-report-id="${escapeHtml(report._id)}">
+
                         View Report
+
                     </button>
 
                 </div>
@@ -1165,25 +1173,9 @@ async function loadSavedReports(labID) {
                         item => item._id === button.dataset.reportId
                     );
 
-                    if (!report) return;
-
-                    container.innerHTML = `
-                        <h3>${escapeHtml(report.title)}</h3>
-
-                        <pre class="saved-report-content">${escapeHtml(report.content)}</pre>
-
-                        <button
-                            type="button"
-                            id="back-to-saved-reports"
-                            class="btn-secondary">
-                            Back to Reports
-                        </button>
-                    `;
-
-                    document.getElementById("back-to-saved-reports")
-                        ?.addEventListener("click", () => {
-                            loadSavedReports(labID);
-                        });
+                    if (report) {
+                        openIncidentReport(report);
+                    }
 
                 });
 
@@ -1198,6 +1190,150 @@ async function loadSavedReports(labID) {
 
     }
 }
+
+
+// ===================================
+// INCIDENT REPORT DOCUMENT VIEWER
+// ===================================
+
+function openIncidentReport(report) {
+
+    document.getElementById("incident-report-modal")?.remove();
+
+    const modal = document.createElement("div");
+
+    modal.id = "incident-report-modal";
+    modal.className = "incident-report-modal";
+
+    modal.innerHTML = `
+        <div class="incident-report-window">
+
+            <div class="incident-report-toolbar">
+
+                <h3>AKWIRE INCIDENT REPORT</h3>
+
+                <button
+                    type="button"
+                    id="close-report-modal"
+                    class="btn-secondary">
+                    Close
+                </button>
+
+            </div>
+
+            <div class="incident-report-document">
+
+                <div class="report-document-header">
+
+                    <h2>AKWIRE CYBER RANGE</h2>
+
+                    <h3>INCIDENT INVESTIGATION REPORT</h3>
+
+                    <p>${escapeHtml(report.title)}</p>
+
+                </div>
+
+                <pre class="saved-report-content">${escapeHtml(report.content)}</pre>
+
+            </div>
+
+            <div class="incident-report-actions">
+
+                <button
+                    type="button"
+                    id="print-incident-report"
+                    class="btn-secondary">
+                    Print / Download PDF
+                </button>
+
+            </div>
+
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const closeButton =
+        document.getElementById("close-report-modal");
+
+    closeButton.addEventListener("click", () => {
+        modal.remove();
+    });
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) {
+            modal.remove();
+        }
+    });
+
+    const printButton =
+        document.getElementById("print-incident-report");
+
+    printButton.addEventListener("click", () => {
+
+        const printWindow = window.open("", "_blank");
+
+        if (!printWindow) {
+            alert("Please allow pop-ups to print the report.");
+            return;
+        }
+
+        printWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>${escapeHtml(report.title)}</title>
+
+                <style>
+                    body {
+                        font-family: Arial, sans-serif;
+                        padding: 40px;
+                        color: #222;
+                    }
+
+                    h1, h2 {
+                        text-align: center;
+                    }
+
+                    pre {
+                        white-space: pre-wrap;
+                        overflow-wrap: anywhere;
+                        font-family: Arial, sans-serif;
+                        line-height: 1.7;
+                        font-size: 13px;
+                    }
+
+                    @media print {
+                        body {
+                            padding: 15px;
+                        }
+                    }
+                </style>
+            </head>
+
+            <body>
+
+                <h1>AKWIRE CYBER RANGE</h1>
+
+                <h2>INCIDENT INVESTIGATION REPORT</h2>
+
+                <pre>${escapeHtml(report.content)}</pre>
+
+            </body>
+            </html>
+        `);
+
+        printWindow.document.close();
+        printWindow.focus();
+
+        printWindow.onload = () => {
+            printWindow.print();
+        };
+
+    });
+
+}
+
 
 
 
