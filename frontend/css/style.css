@@ -7701,3 +7701,34 @@ body.dashboard-page .main-footer {
         bottom: 14px;
     }
 }
+
+/* ==============================================
+   DASHBOARD WIDTH BALANCE — PHASE 1.1
+   Scoped to the student dashboard only.
+============================================== */
+@media (min-width: 1101px) {
+    body.dashboard-page .main-content {
+        width: calc(100% - 250px);
+        max-width: none;
+        margin: 0;
+        padding-left: clamp(28px, 3.2vw, 64px);
+        padding-right: clamp(28px, 3.2vw, 64px);
+    }
+
+    body.dashboard-page .stats-grid,
+    body.dashboard-page .dashboard-grid {
+        width: 100%;
+        max-width: none;
+    }
+
+    body.dashboard-page .chart-container {
+        width: 100%;
+        max-width: none;
+    }
+}
+
+@media (max-width: 1100px) {
+    body.dashboard-page .main-content {
+        max-width: none;
+    }
+}
