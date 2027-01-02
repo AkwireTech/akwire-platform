@@ -7207,3 +7207,497 @@ opacity:1;
         max-height: 95vh;
     }
 }
+/* ==========================================================
+   AKWIRE STUDENT DASHBOARD — PHASE 1 VISUAL FOUNDATION
+   Scoped to .dashboard-page to protect all other pages.
+   Existing HTML, IDs, JavaScript hooks and interactions stay intact.
+========================================================== */
+
+body.dashboard-page {
+    --dash-primary: #0f9f91;
+    --dash-primary-dark: #087f75;
+    --dash-primary-soft: #e6f7f4;
+    --dash-bg: #f4f7fa;
+    --dash-surface: #ffffff;
+    --dash-border: #e5ebf0;
+    --dash-text: #17212f;
+    --dash-muted: #718096;
+    --dash-sidebar: #10212b;
+    --dash-shadow: 0 8px 28px rgba(15, 35, 48, 0.06);
+    background: var(--dash-bg) !important;
+    color: var(--dash-text) !important;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+}
+
+body.dashboard-page #matrix-canvas {
+    display: none !important;
+}
+
+body.dashboard-page .navbar,
+body.dashboard-page .top-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 0 34px;
+    background: #ffffff !important;
+    color: var(--dash-text) !important;
+    border-bottom: 1px solid var(--dash-border);
+    box-shadow: 0 2px 12px rgba(15, 35, 48, 0.035);
+}
+
+body.dashboard-page .navbar .logo img,
+body.dashboard-page .top-navbar .brand img {
+    max-height: 42px;
+    width: auto;
+    object-fit: contain;
+}
+
+body.dashboard-page .navbar .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+body.dashboard-page .navbar .nav-links a {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 13px;
+    border-radius: 9px;
+    color: #536273 !important;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .2s ease, color .2s ease;
+}
+
+body.dashboard-page .navbar .nav-links a:hover,
+body.dashboard-page .navbar .nav-links a.active {
+    color: var(--dash-primary-dark) !important;
+    background: var(--dash-primary-soft);
+}
+
+body.dashboard-page .dashboard-wrapper {
+    display: flex;
+    align-items: stretch;
+    min-height: calc(100vh - 70px);
+    width: 100%;
+}
+
+body.dashboard-page .sidebar {
+    position: sticky;
+    top: 70px;
+    flex: 0 0 250px;
+    width: 250px;
+    height: calc(100vh - 70px);
+    overflow-y: auto;
+    padding: 26px 16px;
+    background: var(--dash-sidebar) !important;
+    color: #e7eef3 !important;
+    border: 0;
+    box-shadow: 5px 0 20px rgba(16, 33, 43, 0.06);
+}
+
+body.dashboard-page .sidebar .logo,
+body.dashboard-page .sidebar > h1 {
+    margin: 0 10px 26px;
+}
+
+body.dashboard-page .sidebar .logo img {
+    max-width: 150px;
+    max-height: 48px;
+    object-fit: contain;
+}
+
+body.dashboard-page .sidebar ul,
+body.dashboard-page .sidebar nav ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+body.dashboard-page .sidebar li {
+    margin: 0;
+    padding: 0;
+}
+
+body.dashboard-page .sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 10px 13px;
+    border-radius: 10px;
+    color: #b9c8d1 !important;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .2s ease, color .2s ease;
+}
+
+body.dashboard-page .sidebar a:hover,
+body.dashboard-page .sidebar a.active {
+    color: #ffffff !important;
+    background: rgba(15, 159, 145, .2);
+}
+
+body.dashboard-page .sidebar a.active {
+    box-shadow: inset 3px 0 0 #35c6b5;
+}
+
+body.dashboard-page .main-content {
+    flex: 1 1 auto;
+    width: calc(100% - 250px);
+    min-width: 0;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 34px clamp(20px, 3vw, 46px) 48px;
+    background: transparent !important;
+    color: var(--dash-text) !important;
+}
+
+body.dashboard-page .content-header,
+body.dashboard-page .dashboard-header {
+    margin: 0 0 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+body.dashboard-page .content-header h1,
+body.dashboard-page .dashboard-header h1,
+body.dashboard-page .main-content > header h1 {
+    margin: 0 0 7px;
+    color: #142330 !important;
+    font-size: clamp(25px, 2.2vw, 32px);
+    font-weight: 750;
+    letter-spacing: -.7px;
+    line-height: 1.2;
+}
+
+body.dashboard-page .content-header p,
+body.dashboard-page .dashboard-header p,
+body.dashboard-page .main-content > header p {
+    margin: 0;
+    color: var(--dash-muted) !important;
+    font-size: 14px;
+}
+
+body.dashboard-page .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin: 0 0 24px;
+}
+
+body.dashboard-page .stat-card,
+body.dashboard-page .dashboard-card,
+body.dashboard-page .chart-container,
+body.dashboard-page .readiness-card,
+body.dashboard-page .recommendations-panel,
+body.dashboard-page .action-card,
+body.dashboard-page .metric-box,
+body.dashboard-page .lab-progress-section,
+body.dashboard-page .dashboard-section > .card,
+body.dashboard-page .main-content > .card {
+    min-width: 0;
+    padding: 22px;
+    background: var(--dash-surface) !important;
+    color: var(--dash-text) !important;
+    border: 1px solid var(--dash-border) !important;
+    border-radius: 15px !important;
+    box-shadow: var(--dash-shadow) !important;
+}
+
+body.dashboard-page .stat-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 126px;
+    margin: 0;
+}
+
+body.dashboard-page .stat-card::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--dash-primary);
+    content: "";
+}
+
+body.dashboard-page .stat-card h3 {
+    margin: 0 0 13px;
+    color: var(--dash-muted) !important;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: .1px;
+}
+
+body.dashboard-page .stat-card p,
+body.dashboard-page .stat-card h2 {
+    margin: 0;
+    color: #172b38 !important;
+    font-size: 29px;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+body.dashboard-page .chart-container {
+    margin: 0 0 22px;
+}
+
+body.dashboard-page .chart-container h2,
+body.dashboard-page .chart-container h3,
+body.dashboard-page .dashboard-card h2,
+body.dashboard-page .dashboard-card h3,
+body.dashboard-page .main-content h2 {
+    color: #1b2c39 !important;
+    font-weight: 700;
+}
+
+body.dashboard-page .chart-container canvas {
+    display: block;
+    width: 100% !important;
+    max-height: 310px;
+    margin-top: 14px;
+}
+
+body.dashboard-page .dashboard-section {
+    margin: 0 0 22px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+body.dashboard-page .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+body.dashboard-page .dashboard-card h3 {
+    margin: 0 0 17px;
+    font-size: 16px;
+}
+
+body.dashboard-page .dashboard-card p {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 10px 0;
+    color: var(--dash-muted);
+    font-size: 14px;
+}
+
+body.dashboard-page .dashboard-card strong,
+body.dashboard-page .dashboard-card #readiness-score,
+body.dashboard-page #readiness-score {
+    color: var(--dash-primary-dark) !important;
+    font-weight: 750;
+}
+
+body.dashboard-page .progress-container,
+body.dashboard-page .progress-container-profile {
+    height: 9px;
+    overflow: hidden;
+    margin-top: 12px;
+    background: #eaf0f3 !important;
+    border-radius: 999px;
+}
+
+body.dashboard-page .progress-bar,
+body.dashboard-page .progress-bar-profile {
+    height: 100%;
+    background: linear-gradient(90deg, #0f9f91, #43c8b5) !important;
+    border-radius: inherit;
+    transition: width .35s ease;
+}
+
+body.dashboard-page .lab-card,
+body.dashboard-page .recommendation-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 10px 0;
+    padding: 14px 16px;
+    color: var(--dash-text) !important;
+    background: #f8fafb !important;
+    border: 1px solid var(--dash-border) !important;
+    border-radius: 11px;
+}
+
+body.dashboard-page .recommendation-card {
+    display: block;
+}
+
+body.dashboard-page .recommendation-card h4 {
+    margin: 0 0 5px;
+    color: #1b3440 !important;
+}
+
+body.dashboard-page .recommendation-card p {
+    margin: 0;
+    color: var(--dash-muted) !important;
+    font-size: 13px;
+}
+
+body.dashboard-page .lab-status {
+    padding: 5px 10px;
+    color: var(--dash-primary-dark) !important;
+    background: var(--dash-primary-soft) !important;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+body.dashboard-page button,
+body.dashboard-page .btn,
+body.dashboard-page .btn-primary {
+    border-radius: 9px;
+    font-weight: 650;
+}
+
+body.dashboard-page .feedback-btn {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 1100;
+    padding: 12px 17px;
+    color: #ffffff !important;
+    background: var(--dash-primary) !important;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: 0 8px 22px rgba(15, 159, 145, .25);
+}
+
+body.dashboard-page .feedback-modal {
+    z-index: 2000;
+}
+
+body.dashboard-page .feedback-content {
+    max-width: 520px;
+    background: #ffffff;
+    color: var(--dash-text);
+    border: 1px solid var(--dash-border);
+    border-radius: 16px;
+    box-shadow: 0 22px 70px rgba(10, 25, 35, .2);
+}
+
+body.dashboard-page .main-footer {
+    margin-top: 28px;
+    padding: 20px 0 0;
+    color: var(--dash-muted);
+    border-top: 1px solid var(--dash-border);
+    font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+    body.dashboard-page .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    body.dashboard-page .sidebar {
+        flex-basis: 220px;
+        width: 220px;
+    }
+    body.dashboard-page .main-content {
+        width: calc(100% - 220px);
+    }
+}
+
+@media (max-width: 760px) {
+    body.dashboard-page .navbar,
+    body.dashboard-page .top-navbar {
+        min-height: 62px;
+        padding: 10px 16px;
+        flex-wrap: wrap;
+    }
+    body.dashboard-page .navbar .nav-links {
+        width: 100%;
+        overflow-x: auto;
+        gap: 3px;
+        padding-bottom: 3px;
+    }
+    body.dashboard-page .navbar .nav-links a {
+        white-space: nowrap;
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+    body.dashboard-page .dashboard-wrapper {
+        display: block;
+    }
+    body.dashboard-page .sidebar {
+        position: relative;
+        top: auto;
+        width: 100%;
+        height: auto;
+        padding: 10px 12px;
+    }
+    body.dashboard-page .sidebar .logo,
+    body.dashboard-page .sidebar > h1 {
+        display: none;
+    }
+    body.dashboard-page .sidebar ul,
+    body.dashboard-page .sidebar nav ul {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 5px;
+    }
+    body.dashboard-page .sidebar a {
+        min-height: 38px;
+        white-space: nowrap;
+        padding: 8px 11px;
+        font-size: 12px;
+    }
+    body.dashboard-page .main-content {
+        width: 100%;
+        padding: 24px 16px 38px;
+    }
+    body.dashboard-page .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    body.dashboard-page .stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    body.dashboard-page .stat-card,
+    body.dashboard-page .dashboard-card,
+    body.dashboard-page .chart-container,
+    body.dashboard-page .readiness-card,
+    body.dashboard-page .recommendations-panel,
+    body.dashboard-page .action-card,
+    body.dashboard-page .metric-box,
+    body.dashboard-page .lab-progress-section,
+    body.dashboard-page .dashboard-section > .card,
+    body.dashboard-page .main-content > .card {
+        padding: 15px;
+        border-radius: 12px !important;
+    }
+    body.dashboard-page .stat-card {
+        min-height: 108px;
+    }
+    body.dashboard-page .stat-card p,
+    body.dashboard-page .stat-card h2 {
+        font-size: 23px;
+    }
+    body.dashboard-page .feedback-btn {
+        right: 14px;
+        bottom: 14px;
+    }
+}
