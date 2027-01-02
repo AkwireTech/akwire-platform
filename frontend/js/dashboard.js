@@ -424,21 +424,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             if (chartCanvas) {
 
+                
                 new Chart(chartCanvas, {
-
                     type: "line",
 
                     data: {
-
                         labels: attempts.map(
-                            (_, i) =>
-                                `Attempt ${i + 1}`
+                            (_, i) => `Attempt ${i + 1}`
                         ),
 
                         datasets: [
-
                             {
-
                                 label: "Exam Score",
 
                                 data: attempts.map(
@@ -446,39 +442,51 @@ document.addEventListener("DOMContentLoaded", async () => {
                                 ),
 
                                 borderColor: "#38bdf8",
-
-                                backgroundColor:
-                                    "rgba(56,189,248,0.2)",
+                                backgroundColor: "rgba(56,189,248,0.15)",
 
                                 fill: true,
+                                tension: 0.35,
 
-                                tension: 0.3
-
+                                borderWidth: 2,
+                                pointRadius: 2,
+                                pointHoverRadius: 5
                             }
-
                         ]
-
                     },
 
                     options: {
-
                         responsive: true,
+                        maintainAspectRatio: true,
+                        aspectRatio: 2.2,
+
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: "top"
+                            }
+                        },
 
                         scales: {
+                            x: {
+                                ticks: {
+                                    autoSkip: true,
+                                    maxTicksLimit: 10,
+                                    maxRotation: 0,
+                                    minRotation: 0
+                                }
+                            },
 
                             y: {
-
                                 beginAtZero: true,
-
-                                max: 100
-
+                                max: 100,
+                                ticks: {
+                                    stepSize: 20
+                                }
                             }
-
                         }
-
                     }
-
                 });
+
 
             }
 
