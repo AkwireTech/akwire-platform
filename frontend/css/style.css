@@ -7003,7 +7003,7 @@ opacity:1;
 .incident-report-modal {
     position: fixed;
     inset: 0;
-    z-index: 10000;
+    z-index: 100001;
 
     display: flex;
     align-items: center;
@@ -7130,7 +7130,6 @@ opacity:1;
     align-items: center;
     padding: 20px;
     box-sizing: border-box;
-    z-index: 100000;
 }
 
 .investigation-workspace-modal.active {
