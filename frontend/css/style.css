@@ -7130,6 +7130,7 @@ opacity:1;
     align-items: center;
     padding: 20px;
     box-sizing: border-box;
+    z-index: 100000;
 }
 
 .investigation-workspace-modal.active {
